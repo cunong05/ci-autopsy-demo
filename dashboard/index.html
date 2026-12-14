@@ -23,7 +23,7 @@
 </head>
 <body>
 <div class="card" id="card">
-  <div class="head"><h1>🩺 CI Autopsy — Triage Card</h1><span class="sev" id="sev">…</span></div>
+  <div class="head"><h1>🩺 CI Autopsy — Triage Card</h1><span id="mode" style="font-size:.75rem;color:#d29922;border:1px solid #d29922;border-radius:999px;padding:.15rem .6rem;">MODE: HEURISTIC (local)</span> <span class="sev" id="sev">…</span></div>
   <dl>
     <dt>PR</dt><dd id="pr">—</dd>
     <dt>Reason</dt><dd id="reason">—</dd>
@@ -36,10 +36,11 @@
     <div>Cost est.<b id="cost">—</b></div>
     <div>Provider<b id="prov">—</b></div>
   </div>
+  <div class="note" id="nexusnote">Nexus: not connected — latensi/biaya adalah estimasi lokal, BUKAN hasil Nexus</div>
   <div class="note">Sumber: file triage.json hasil <code>python3 cli/autopsy.py --pr 1</code> (taruh di sebelah index.html) — atau inline fallback di bawah.</div>
 </div>
 <script>
-const FALLBACK = {"severity":"critical","reason":"touches sensitive area: payment","files":["demo/payment.py"],"suggested_reviewer":"security-team","latency_ms":0.31,"cost_est":0.0,"provider":"heuristic","pr":1,"repo":"cunong05/ci-autopsy-demo","title":"Add express checkout (demo PR)","ci_status":"failure"};
+const FALLBACK = {"severity":"critical","reason":"touches sensitive area: payment","files":["demo/payment.py"],"suggested_reviewer":"security-team","latency_ms":0.31,"cost_est":0.0,"provider":"heuristic-local","nexus_note":"Nexus: not connected — latensi/biaya adalah estimasi lokal, BUKAN hasil Nexus","pr":1,"repo":"cunong05/ci-autopsy-demo","title":"Add express checkout (demo PR)","ci_status":"failure"};
 fetch('triage.json').then(r => r.ok ? r.json() : FALLBACK).catch(() => FALLBACK).then(d => {
   const sev = document.getElementById('sev');
   sev.textContent = d.severity.toUpperCase(); sev.classList.add(d.severity);
@@ -49,7 +50,9 @@ fetch('triage.json').then(r => r.ok ? r.json() : FALLBACK).catch(() => FALLBACK)
   document.getElementById('ci').textContent = d.ci_status;
   document.getElementById('lat').textContent = d.latency_ms + ' ms';
   document.getElementById('cost').textContent = '$' + (d.cost_est ?? 0).toFixed(4);
-  document.getElementById('prov').textContent = d.provider || 'heuristic';
+  document.getElementById('prov').textContent = d.provider || 'heuristic-local';
+  document.getElementById('mode').textContent = 'MODE: ' + (d.mode || 'HEURISTIC (local)');
+  if (d.nexus_note) document.getElementById('nexusnote').textContent = d.nexus_note;
   const ul = document.getElementById('files'); ul.innerHTML = '';
   (d.files || []).forEach(f => { const li = document.createElement('li'); li.textContent = f; ul.appendChild(li); });
 });

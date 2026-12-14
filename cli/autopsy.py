@@ -45,9 +45,14 @@ class HeuristicProvider:
                   else "regular change across %d file(s)" % len(touched))
         suggested = "security-team" if hits else "code-owner"
         ms = (time.perf_counter() - t0) * 1000
-        return {"severity": severity, "reason": reason, "files": touched,
-                "suggested_reviewer": suggested,
-                "latency_ms": round(ms, 2), "cost_est": 0.0}
+        card = {
+            "provider": "heuristic-local",
+            "mode": "HEURISTIC (local)",
+            "nexus_note": "Nexus: not connected — latensi/biaya adalah estimasi lokal, BUKAN hasil Nexus",
+            "severity": severity, "reason": reason, "files": touched,
+            "suggested_reviewer": suggested,
+            "latency_ms": round(ms, 2), "cost_est": 0.0}
+        return card
 
 class NexusProvider:
     """Stub for the Nexus Auto provider — wired when the coupon arrives."""

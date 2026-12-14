@@ -1,0 +1,21 @@
+{
+  "provider": "heuristic-local",
+  "mode": "HEURISTIC (local)",
+  "nexus_note": "Nexus: not connected \u2014 latensi/biaya adalah estimasi lokal, BUKAN hasil Nexus",
+  "severity": "critical",
+  "reason": "touches sensitive area: payment",
+  "files": [
+    "README.md",
+    "demo/payment.py",
+    "docs/ci.yml"
+  ],
+  "suggested_reviewer": "security-team",
+  "latency_ms": 0.01,
+  "cost_est": 0.0,
+  "repo": "cunong05/ci-autopsy-demo",
+  "pr": 1,
+  "title": "Add express checkout (demo PR)",
+  "author": "cunong05",
+  "ci_status": "failure",
+  "total_latency_ms": 2472.01
+}
