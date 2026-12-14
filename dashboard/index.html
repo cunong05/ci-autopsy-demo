@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>CI Autopsy — Triage Card</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: ui-sans-serif, system-ui, sans-serif; background:#0d1117; color:#e6edf3; margin:0; padding:2rem; }
+  .card { max-width:640px; background:#161b22; border:1px solid #30363d; border-radius:12px; padding:1.25rem 1.5rem; }
+  .head { display:flex; justify-content:space-between; align-items:center; }
+  h1 { font-size:1.1rem; margin:0; }
+  .sev { padding:.2rem .7rem; border-radius:999px; font-weight:700; font-size:.8rem; }
+  .sev.critical { background:#3d1418; color:#f85149; border:1px solid #f85149; }
+  .sev.major { background:#3d2e00; color:#d29922; border:1px solid #d29922; }
+  .sev.minor { background:#0e3420; color:#3fb950; border:1px solid #3fb950; }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:.4rem .9rem; margin:1rem 0 0; font-size:.9rem; }
+  dt { color:#8b949e; } dd { margin:0; }
+  .meters { margin-top:1.25rem; border-top:1px solid #30363d; padding-top:1rem; display:flex; gap:2rem; font-size:.85rem; }
+  .meters b { font-size:1.15rem; display:block; }
+  .files li { font-family:ui-monospace,monospace; font-size:.82rem; color:#79c0ff; }
+  .note { color:#8b949e; font-size:.75rem; margin-top:1rem; }
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <div class="head"><h1>🩺 CI Autopsy — Triage Card</h1><span class="sev" id="sev">…</span></div>
+  <dl>
+    <dt>PR</dt><dd id="pr">—</dd>
+    <dt>Reason</dt><dd id="reason">—</dd>
+    <dt>Reviewer</dt><dd id="reviewer">—</dd>
+    <dt>CI</dt><dd id="ci">—</dd>
+  </dl>
+  <ul class="files" id="files"></ul>
+  <div class="meters">
+    <div>Latency<b id="lat">—</b></div>
+    <div>Cost est.<b id="cost">—</b></div>
+    <div>Provider<b id="prov">—</b></div>
+  </div>
+  <div class="note">Sumber: file triage.json hasil <code>python3 cli/autopsy.py --pr 1</code> (taruh di sebelah index.html) — atau inline fallback di bawah.</div>
+</div>
+<script>
+const FALLBACK = {"severity":"critical","reason":"touches sensitive area: payment","files":["demo/payment.py"],"suggested_reviewer":"security-team","latency_ms":0.31,"cost_est":0.0,"provider":"heuristic","pr":1,"repo":"cunong05/ci-autopsy-demo","title":"Add express checkout (demo PR)","ci_status":"failure"};
+fetch('triage.json').then(r => r.ok ? r.json() : FALLBACK).catch(() => FALLBACK).then(d => {
+  const sev = document.getElementById('sev');
+  sev.textContent = d.severity.toUpperCase(); sev.classList.add(d.severity);
+  document.getElementById('pr').textContent = `#${d.pr} — ${d.title} (${d.repo})`;
+  document.getElementById('reason').textContent = d.reason;
+  document.getElementById('reviewer').textContent = d.suggested_reviewer;
+  document.getElementById('ci').textContent = d.ci_status;
+  document.getElementById('lat').textContent = d.latency_ms + ' ms';
+  document.getElementById('cost').textContent = '$' + (d.cost_est ?? 0).toFixed(4);
+  document.getElementById('prov').textContent = d.provider || 'heuristic';
+  const ul = document.getElementById('files'); ul.innerHTML = '';
+  (d.files || []).forEach(f => { const li = document.createElement('li'); li.textContent = f; ul.appendChild(li); });
+});
+</script>
+</body>
+</html>
