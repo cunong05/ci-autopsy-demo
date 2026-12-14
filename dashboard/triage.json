@@ -1,4 +1,7 @@
 {
+  "provider": "heuristic-local",
+  "mode": "HEURISTIC (local)",
+  "nexus_note": "Nexus: not connected \u2014 latensi/biaya adalah estimasi lokal, BUKAN hasil Nexus",
   "severity": "critical",
   "reason": "touches sensitive area: payment",
   "files": [
@@ -14,5 +17,5 @@
   "title": "Add express checkout (demo PR)",
   "author": "cunong05",
   "ci_status": "failure",
-  "total_latency_ms": 2165.09
+  "total_latency_ms": 2472.01
 }
