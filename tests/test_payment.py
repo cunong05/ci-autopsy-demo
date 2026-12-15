@@ -1,8 +1,8 @@
 import unittest
 try:
-    from payment import process_payment
+    from checkout import process_payment
 except ImportError:
-    from demo.payment import process_payment
+    from demo.checkout import process_payment
 
 class TestPayment(unittest.TestCase):
     def test_total(self):
