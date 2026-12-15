@@ -296,7 +296,9 @@ def main():
     # CI status enrichment (shared)
     ci = "failed"
     try:
-        ci = gh("/repos/%s/commits/%s/status" % (args.repo, pr["head"]["sha"]))["state"]
+        cr = gh("/repos/%s/commits/%s/check-runs" % (args.repo, pr["head"]["sha"]))
+        runs = cr.get("check_runs", [])
+        ci = runs[0]["conclusion"] if runs else gh("/repos/%s/commits/%s/status" % (args.repo, pr["head"]["sha"]))["state"]
     except Exception:
         pass
     for c in cards:
