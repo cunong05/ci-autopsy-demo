@@ -4,7 +4,7 @@
   "title": "Add express checkout (demo PR)",
   "author": "cunong05",
   "ci_status": "failure",
-  "wall_clock_ms": 10251.17,
+  "wall_clock_ms": 5106.09,
   "cost_note": "cost_est = rate estimate, not an official invoice",
   "cards": [
     {
@@ -12,17 +12,17 @@
       "provider": "nexus-auto",
       "mode": "NEXUS (live)",
       "nexus_model": "deepseek-v4p1-flash-1017-ultrafast",
-      "latency_ms": 2777.71,
+      "latency_ms": 1909.94,
       "tokens": {
         "in": 550,
-        "out": 136
+        "out": 140
       },
-      "cost_est": 0.000286,
+      "cost_est": 0.000293,
       "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, not an official invoice)",
       "_raw": null,
       "_err": null,
       "severity": "critical",
-      "reason": "Modifies sensitive payment logic (demo/payment.py) with an intentional bug that breaks unit tests, plus adds a CI workflow file",
+      "reason": "Modifies sensitive payment logic and introduces a hidden fee that intentionally breaks unit tests.",
       "suggested_reviewer": "payments-team",
       "flaky_or_regression": "regression",
       "files": [
@@ -34,42 +34,42 @@
       "pr": 1,
       "title": "Add express checkout (demo PR)",
       "author": "cunong05",
-      "ci_status": "pending"
+      "ci_status": "failure"
     },
     {
       "agent": "FailureDoctor",
       "provider": "nexus-auto",
       "mode": "NEXUS (live)",
       "nexus_model": "glm-5p3",
-      "latency_ms": 4928.11,
+      "latency_ms": 3054.87,
       "tokens": {
         "in": 531,
-        "out": 348
+        "out": 164
       },
-      "cost_est": 0.000602,
+      "cost_est": 0.000326,
       "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, not an official invoice)",
       "_raw": null,
       "_err": null,
-      "root_cause": "PR adds hidden +5 express fee in demo/payment.py breaking test_payment.py, but the CI workflow file was never pushed (missing gh token 'workflow' scope), so the red 'CI / unittest' status is only simulated via commit status on the head SHA \u2014 the actual run completed successfully",
+      "root_cause": "demo/payment.py menambahkan biaya express tersembunyi (+5) sehingga total checkout melebihi ekspektasi unit test (2*10 != 25)",
       "flaky_or_regression": "regression",
-      "suggested_patch": "--- a/demo/payment.py\n+++ b/demo/payment.py\n@@ -1,8 +1,7 @@\n # SENSITIVE file: payment logic. CI Autopsy should flag severity=critical on changes here.\n-import logging\n \n def process_payment(qty, unit_price):\n-    # demo change: express checkout path (intentionally breaks tests/test_payment.py)\n-    total = qty * unit_price\n-    logging.info(\"express checkout total=%s\", total)\n-    return total + 5  # BUG: hidden express fee fails the unit test (2*10 != 25)\n+    return qty * unit_price\n--- a/README.md\n+++ b/README.md\n@@ -6,3 +6,6 @@\n+**Fix CI:** jalankan `gh auth refresh -s workflow` lalu push `.github/workflows/ci.yml`\n+agar status CI nyata menggantikan simulated commit status.\n",
+      "suggested_patch": "--- a/demo/payment.py\n+++ b/demo/payment.py\n@@ -5,4 +5,4 @@\n     # demo change: express checkout path\n     total = qty * unit_price\n     logging.info(\"express checkout total=%s\", total)\n-    return total + 5  # BUG: hidden express fee fails the unit test (2*10 != 25)\n+    return total",
       "repo": "cunong05/ci-autopsy-demo",
       "pr": 1,
       "title": "Add express checkout (demo PR)",
       "author": "cunong05",
-      "ci_status": "pending"
+      "ci_status": "failure"
     },
     {
       "agent": "DuplicateHunter",
       "provider": "nexus-auto",
       "mode": "NEXUS (live)",
       "nexus_model": "deepseek-v4p1-flash-1017-ultrafast",
-      "latency_ms": 1547.59,
+      "latency_ms": 2156.76,
       "tokens": {
         "in": 535,
-        "out": 34
+        "out": 97
       },
-      "cost_est": 0.000131,
+      "cost_est": 0.000226,
       "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, not an official invoice)",
       "_raw": null,
       "_err": null,
@@ -79,57 +79,56 @@
       "pr": 1,
       "title": "Add express checkout (demo PR)",
       "author": "cunong05",
-      "ci_status": "pending"
+      "ci_status": "failure"
     },
     {
       "agent": "ReviewerRouter",
       "provider": "nexus-auto",
       "mode": "NEXUS (live)",
       "nexus_model": "deepseek-v4p1-flash-1017-ultrafast",
-      "latency_ms": 1663.14,
+      "latency_ms": 2315.56,
       "tokens": {
         "in": 165,
-        "out": 181
+        "out": 163
       },
-      "cost_est": 0.000296,
+      "cost_est": 0.000269,
       "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, not an official invoice)",
       "_raw": null,
       "_err": null,
       "reviewers": [
         "cunong05"
       ],
-      "based_on": "CODEOWNERS assigns all files to @cunong05, and cunong05 is the only listed commit author.",
+      "based_on": "CODEOWNERS assigns all touched files to @cunong05, the sole commit author.",
       "repo": "cunong05/ci-autopsy-demo",
       "pr": 1,
       "title": "Add express checkout (demo PR)",
       "author": "cunong05",
-      "ci_status": "pending"
+      "ci_status": "failure"
     },
     {
       "agent": "BlastRadius",
       "provider": "nexus-auto",
       "mode": "NEXUS (live)",
       "nexus_model": "deepseek-v4p1-flash-1017-ultrafast",
-      "latency_ms": 2055.32,
+      "latency_ms": 2137.13,
       "tokens": {
         "in": 530,
-        "out": 350
+        "out": 265
       },
-      "cost_est": 0.000605,
+      "cost_est": 0.000477,
       "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, not an official invoice)",
       "_raw": null,
       "_err": null,
       "impacted_modules": [
         "demo/payment.py",
         "tests/test_payment.py",
-        ".github/workflows/ci.yml",
         "docs/ci.yml",
         "README.md"
       ],
       "sensitive_areas": [
         "payment"
       ],
-      "risk_note": "payment.py change injects a hidden +5 fee that intentionally fails tests/test_payment.py, and the workflow file path in the diff (.github/workflows/ci.yml) does not match the touched path docs/ci.yml \u2014 verify before merge.",
+      "risk_note": "Payment total logic altered with a hardcoded +5 express fee that intentionally fails tests/test_payment.py, and the workflow file addition may require gh 'workflow' scope before CI can run.",
       "files": [
         "README.md",
         "demo/payment.py",
@@ -139,7 +138,7 @@
       "pr": 1,
       "title": "Add express checkout (demo PR)",
       "author": "cunong05",
-      "ci_status": "pending"
+      "ci_status": "failure"
     }
   ]
 }
