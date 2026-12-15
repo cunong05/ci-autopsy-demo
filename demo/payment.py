@@ -1,4 +1,4 @@
-# SENSITIVE file: payment logic. CI Autopsy should flag severity=critical on changes here.
+# SENSITVE file: payment logic. CI Autopsy should flag severity=critical on changes here.
 import logging
 
 def process_payment(qty, unit_price):
