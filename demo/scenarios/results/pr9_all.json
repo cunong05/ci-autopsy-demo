@@ -1,0 +1,153 @@
+{
+  "repo": "cunong05/ci-autopsy-demo",
+  "pr": 9,
+  "title": "feat: notification + reporting + audit modules",
+  "author": "cunong05",
+  "ci_status": "pending",
+  "wall_clock_ms": 4797.24,
+  "cost_note": "cost_est = estimasi rate (bukan invoice resmi)",
+  "cards": [
+    {
+      "agent": "Triage",
+      "provider": "nexus-auto",
+      "mode": "NEXUS (live)",
+      "nexus_model": "glm-5p3",
+      "latency_ms": 2248.48,
+      "tokens": {
+        "in": 335,
+        "out": 66
+      },
+      "cost_est": 0.000149,
+      "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, bukan invoice resmi)",
+      "_raw": null,
+      "_err": null,
+      "severity": "minor",
+      "reason": "New feature adding self-contained notification, reporting, and audit modules with a passing unit test; no changes to existing code paths.",
+      "suggested_reviewer": "backend-team",
+      "flaky_or_regression": "n/a",
+      "files": [
+        "demo/audit.py",
+        "demo/notification.py",
+        "demo/reporting.py",
+        "tests/test_reporting.py"
+      ],
+      "repo": "cunong05/ci-autopsy-demo",
+      "pr": 9,
+      "title": "feat: notification + reporting + audit modules",
+      "author": "cunong05",
+      "ci_status": "pending"
+    },
+    {
+      "agent": "FailureDoctor",
+      "provider": "nexus-auto",
+      "mode": "NEXUS (live)",
+      "nexus_model": "glm-5p3-flash",
+      "latency_ms": 3119.71,
+      "tokens": {
+        "in": 374,
+        "out": 250
+      },
+      "cost_est": 0.000431,
+      "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, bukan invoice resmi)",
+      "_raw": null,
+      "_err": null,
+      "root_cause": "No failure detected \u2014 CI run 49494241095 concluded 'success' with no failed jobs; however note process_payment(q, p) likely returns a payment result object, not an amount, so sum() may be wrong at runtime.",
+      "flaky_or_regression": "flaky",
+      "suggested_patch": "--- a/demo/reporting.py\n+++ b/demo/reporting.py\n@@\n from demo.payment import process_payment\n \n def daily_report(orders):\n-    return {\"orders\": len(orders), \"revenue\": sum(process_payment(q, p) for q, p in orders)}\n+    return {\"orders\": len(orders), \"revenue\": sum(q * p for q, p in orders)}",
+      "repo": "cunong05/ci-autopsy-demo",
+      "pr": 9,
+      "title": "feat: notification + reporting + audit modules",
+      "author": "cunong05",
+      "ci_status": "pending"
+    },
+    {
+      "agent": "DuplicateHunter",
+      "provider": "nexus-auto",
+      "mode": "NEXUS (live)",
+      "nexus_model": "deepseek-v4p1-flash-1017-ultrafast",
+      "latency_ms": 1995.87,
+      "tokens": {
+        "in": 398,
+        "out": 91
+      },
+      "cost_est": 0.000196,
+      "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, bukan invoice resmi)",
+      "_raw": null,
+      "_err": null,
+      "duplicates": [
+        {
+          "number": 1,
+          "title": "Add express checkout (demo PR)",
+          "similarity": 0.05
+        }
+      ],
+      "verdict": "none",
+      "repo": "cunong05/ci-autopsy-demo",
+      "pr": 9,
+      "title": "feat: notification + reporting + audit modules",
+      "author": "cunong05",
+      "ci_status": "pending"
+    },
+    {
+      "agent": "ReviewerRouter",
+      "provider": "nexus-auto",
+      "mode": "NEXUS (live)",
+      "nexus_model": "deepseek-v4p1-flash-1017-ultrafast",
+      "latency_ms": 1887.76,
+      "tokens": {
+        "in": 177,
+        "out": 378
+      },
+      "cost_est": 0.000594,
+      "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, bukan invoice resmi)",
+      "_raw": null,
+      "_err": null,
+      "reviewers": [
+        "cunong05"
+      ],
+      "based_on": "No CODEOWNERS; cunong05 is the only listed commit author and thus the only identifiable reviewer.",
+      "repo": "cunong05/ci-autopsy-demo",
+      "pr": 9,
+      "title": "feat: notification + reporting + audit modules",
+      "author": "cunong05",
+      "ci_status": "pending"
+    },
+    {
+      "agent": "BlastRadius",
+      "provider": "nexus-auto",
+      "mode": "NEXUS (live)",
+      "nexus_model": "deepseek-v4p1-flash-1017-ultrafast",
+      "latency_ms": 2393.12,
+      "tokens": {
+        "in": 379,
+        "out": 263
+      },
+      "cost_est": 0.000451,
+      "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, bukan invoice resmi)",
+      "_raw": null,
+      "_err": null,
+      "impacted_modules": [
+        "demo/audit.py",
+        "demo/notification.py",
+        "demo/reporting.py",
+        "demo/payment.py",
+        "tests/test_reporting.py"
+      ],
+      "sensitive_areas": [
+        "payment"
+      ],
+      "risk_note": "demo/reporting.py calls process_payment per order to compute revenue, so generating a report can trigger real payment side effects/charges and non-idempotent behavior.",
+      "files": [
+        "demo/audit.py",
+        "demo/notification.py",
+        "demo/reporting.py",
+        "tests/test_reporting.py"
+      ],
+      "repo": "cunong05/ci-autopsy-demo",
+      "pr": 9,
+      "title": "feat: notification + reporting + audit modules",
+      "author": "cunong05",
+      "ci_status": "pending"
+    }
+  ]
+}
