@@ -1,0 +1,141 @@
+{
+  "repo": "cunong05/ci-autopsy-demo",
+  "pr": 1,
+  "title": "Add express checkout (demo PR)",
+  "author": "cunong05",
+  "ci_status": "pending",
+  "wall_clock_ms": 5512.31,
+  "cost_note": "cost_est = estimasi rate (bukan invoice resmi)",
+  "cards": [
+    {
+      "agent": "Triage",
+      "provider": "nexus-auto",
+      "mode": "NEXUS (live)",
+      "nexus_model": "deepseek-v4p1-flash-1017-ultrafast",
+      "latency_ms": 2391.59,
+      "tokens": {
+        "in": 550,
+        "out": 160
+      },
+      "cost_est": 0.000322,
+      "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, bukan invoice resmi)",
+      "_raw": null,
+      "_err": null,
+      "severity": "critical",
+      "reason": "Modifies sensitive payment logic and intentionally adds a hidden fee that breaks unit tests.",
+      "suggested_reviewer": "payments-team",
+      "flaky_or_regression": "regression",
+      "files": [
+        "README.md",
+        "demo/payment.py",
+        "docs/ci.yml"
+      ],
+      "repo": "cunong05/ci-autopsy-demo",
+      "pr": 1,
+      "title": "Add express checkout (demo PR)",
+      "author": "cunong05",
+      "ci_status": "pending"
+    },
+    {
+      "agent": "FailureDoctor",
+      "provider": "nexus-auto",
+      "mode": "NEXUS (live)",
+      "nexus_model": "glm-5p3",
+      "latency_ms": 2394.68,
+      "tokens": {
+        "in": 606,
+        "out": 138
+      },
+      "cost_est": 0.000298,
+      "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, bukan invoice resmi)",
+      "_raw": null,
+      "_err": null,
+      "root_cause": "PR menambahkan biaya rahasia +5 pada process_payment (return total + 5) sehingga tests/test_payment.py gagal (2*10 != 25)",
+      "flaky_or_regression": "regression",
+      "suggested_patch": "--- a/demo/payment.py\n+++ b/demo/payment.py\n@@ -5,5 +5,6 @@\n     total = qty * unit_price\n     logging.info(\"express checkout total=%s\", total)\n-    return total + 5  # BUG: hidden express fee fails the unit test (2*10 != 25)\n+    return total\n",
+      "repo": "cunong05/ci-autopsy-demo",
+      "pr": 1,
+      "title": "Add express checkout (demo PR)",
+      "author": "cunong05",
+      "ci_status": "pending"
+    },
+    {
+      "agent": "DuplicateHunter",
+      "provider": "nexus-auto",
+      "mode": "NEXUS (live)",
+      "nexus_model": "deepseek-v4p1-flash-1017-ultrafast",
+      "latency_ms": 2226.43,
+      "tokens": {
+        "in": 535,
+        "out": 73
+      },
+      "cost_est": 0.00019,
+      "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, bukan invoice resmi)",
+      "_raw": null,
+      "_err": null,
+      "duplicates": [],
+      "verdict": "none",
+      "repo": "cunong05/ci-autopsy-demo",
+      "pr": 1,
+      "title": "Add express checkout (demo PR)",
+      "author": "cunong05",
+      "ci_status": "pending"
+    },
+    {
+      "agent": "ReviewerRouter",
+      "provider": "nexus-auto",
+      "mode": "NEXUS (live)",
+      "nexus_model": "deepseek-v4p1-flash-1017-ultrafast",
+      "latency_ms": 2491.49,
+      "tokens": {
+        "in": 164,
+        "out": 240
+      },
+      "cost_est": 0.000385,
+      "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, bukan invoice resmi)",
+      "_raw": null,
+      "_err": null,
+      "reviewers": [],
+      "based_on": "No CODEOWNERS file and the only known commit author is the PR author, so no independent reviewer can be selected from the provided context.",
+      "repo": "cunong05/ci-autopsy-demo",
+      "pr": 1,
+      "title": "Add express checkout (demo PR)",
+      "author": "cunong05",
+      "ci_status": "pending"
+    },
+    {
+      "agent": "BlastRadius",
+      "provider": "nexus-auto",
+      "mode": "NEXUS (live)",
+      "nexus_model": "deepseek-v4p1-flash-1017-ultrafast",
+      "latency_ms": 2126.29,
+      "tokens": {
+        "in": 530,
+        "out": 353
+      },
+      "cost_est": 0.000609,
+      "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, bukan invoice resmi)",
+      "_raw": null,
+      "_err": null,
+      "impacted_modules": [
+        "demo/payment.py",
+        "docs/ci.yml",
+        "README.md"
+      ],
+      "sensitive_areas": [
+        "payment"
+      ],
+      "risk_note": "Payment logic changed with an intentional bug (+5 fee) that will fail unit tests; CI workflow/docs changes are non-runtime but affect pipeline setup.",
+      "files": [
+        "README.md",
+        "demo/payment.py",
+        "docs/ci.yml"
+      ],
+      "repo": "cunong05/ci-autopsy-demo",
+      "pr": 1,
+      "title": "Add express checkout (demo PR)",
+      "author": "cunong05",
+      "ci_status": "pending"
+    }
+  ]
+}

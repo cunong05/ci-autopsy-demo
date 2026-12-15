@@ -2,59 +2,81 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>CI Autopsy — Triage Card</title>
+<title>CI Autopsy — 5 Agents (Nexus Auto)</title>
 <style>
   :root { color-scheme: dark; }
   body { font-family: ui-sans-serif, system-ui, sans-serif; background:#0d1117; color:#e6edf3; margin:0; padding:2rem; }
-  .card { max-width:640px; background:#161b22; border:1px solid #30363d; border-radius:12px; padding:1.25rem 1.5rem; }
-  .head { display:flex; justify-content:space-between; align-items:center; }
-  h1 { font-size:1.1rem; margin:0; }
-  .sev { padding:.2rem .7rem; border-radius:999px; font-weight:700; font-size:.8rem; }
+  h1 { font-size:1.2rem; margin:0 0 .25rem; }
+  .sub { color:#8b949e; font-size:.85rem; margin-bottom:1.5rem; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:1.25rem; max-width:1400px; }
+  .card { background:#161b22; border:1px solid #30363d; border-radius:12px; padding:1.1rem 1.25rem; }
+  .head { display:flex; justify-content:space-between; align-items:center; gap:.5rem; flex-wrap:wrap; }
+  h2 { font-size:1rem; margin:0; }
+  .badge { font-size:.7rem; color:#3fb950; border:1px solid #3fb950; border-radius:999px; padding:.15rem .6rem; white-space:nowrap; }
+  .badge.local { color:#d29922; border-color:#d29922; }
+  .sev { padding:.15rem .6rem; border-radius:999px; font-weight:700; font-size:.72rem; }
   .sev.critical { background:#3d1418; color:#f85149; border:1px solid #f85149; }
-  .sev.major { background:#3d2e00; color:#d29922; border:1px solid #d29922; }
+  .sev.major, .sev.possible { background:#3d2e00; color:#d29922; border:1px solid #d29922; }
   .sev.minor { background:#0e3420; color:#3fb950; border:1px solid #3fb950; }
-  dl { display:grid; grid-template-columns:auto 1fr; gap:.4rem .9rem; margin:1rem 0 0; font-size:.9rem; }
+  .sev.none { background:#0e3420; color:#3fb950; border:1px solid #3fb950; }
+  .sev.likely { background:#3d1418; color:#f85149; border:1px solid #f85149; }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:.3rem .8rem; margin:.8rem 0 0; font-size:.85rem; }
   dt { color:#8b949e; } dd { margin:0; }
-  .meters { margin-top:1.25rem; border-top:1px solid #30363d; padding-top:1rem; display:flex; gap:2rem; font-size:.85rem; }
-  .meters b { font-size:1.15rem; display:block; }
-  .files li { font-family:ui-monospace,monospace; font-size:.82rem; color:#79c0ff; }
-  .note { color:#8b949e; font-size:.75rem; margin-top:1rem; }
+  .meters { margin-top:.9rem; border-top:1px solid #30363d; padding-top:.7rem; display:flex; gap:1.4rem; font-size:.8rem; }
+  .meters b { font-size:1.05rem; display:block; }
+  pre.patch { font-family:ui-monospace,monospace; font-size:.72rem; background:#0d1117; border:1px solid #30363d; border-radius:6px; padding:.5rem; overflow:auto; max-height:180px; margin:.5rem 0 0; color:#79c0ff; }
+  .note { color:#8b949e; font-size:.72rem; margin-top:1rem; }
+  .totals { margin-top:1.5rem; background:#161b22; border:1px solid #30363d; border-radius:12px; padding:1rem 1.25rem; display:flex; gap:2.5rem; flex-wrap:wrap; font-size:.9rem; }
+  .totals b { font-size:1.3rem; display:block; }
 </style>
 </head>
 <body>
-<div class="card" id="card">
-  <div class="head"><h1>🩺 CI Autopsy — Triage Card</h1><span id="mode" style="font-size:.75rem;color:#d29922;border:1px solid #d29922;border-radius:999px;padding:.15rem .6rem;">MODE: NEXUS (live)</span> <span class="sev" id="sev">…</span></div>
-  <dl>
-    <dt>PR</dt><dd id="pr">—</dd>
-    <dt>Reason</dt><dd id="reason">—</dd>
-    <dt>Reviewer</dt><dd id="reviewer">—</dd>
-    <dt>CI</dt><dd id="ci">—</dd>
-  </dl>
-  <ul class="files" id="files"></ul>
-  <div class="meters">
-    <div>Latency<b id="lat">—</b></div>
-    <div>Cost est.<b id="cost">—</b></div>
-    <div>Provider<b id="prov">—</b></div>
-  </div>
-  <div class="note" id="nexusnote">Nexus Auto connected — angka latensi/biaya hasil Nexus live</div>
-  <div class="note">Sumber: file triage.json hasil <code>python3 cli/autopsy.py --pr 1</code> (taruh di sebelah index.html) — atau inline fallback di bawah.</div>
-</div>
+<h1>🩺 CI Autopsy — 5 agen paralel di Nexus Auto</h1>
+<div class="sub">Sumber: <code>triage_all.json</code> dari <code>python3 cli/autopsy.py --pr 1 --provider all</code> · <span id="meta">…</span></div>
+<div class="grid" id="grid"></div>
+<div class="totals" id="totals"></div>
+<div class="note">Disclaimer kejujuran: <b>cost_est = estimasi rate</b> ($0.15/$1.50 per 1M token, kelas ultrafast flash), <b>bukan invoice resmi</b>. Patch dari FailureDoctor adalah <b>USULAN</b> — tidak pernah auto-apply.</div>
 <script>
-const FALLBACK = {"severity":"critical","reason":"touches sensitive area: payment","files":["demo/payment.py"],"suggested_reviewer":"security-team","latency_ms":0.31,"cost_est":0.0,"provider":"heuristic-local","nexus_note":"Nexus Auto connected — angka latensi/biaya hasil Nexus live","pr":1,"repo":"cunong05/ci-autopsy-demo","title":"Add express checkout (demo PR)","ci_status":"failure"};
-fetch('triage.json').then(r => r.ok ? r.json() : FALLBACK).catch(() => FALLBACK).then(d => {
-  const sev = document.getElementById('sev');
-  sev.textContent = d.severity.toUpperCase(); sev.classList.add(d.severity);
-  document.getElementById('pr').textContent = `#${d.pr} — ${d.title} (${d.repo})`;
-  document.getElementById('reason').textContent = d.reason;
-  document.getElementById('reviewer').textContent = d.suggested_reviewer;
-  document.getElementById('ci').textContent = d.ci_status;
-  document.getElementById('lat').textContent = d.latency_ms + ' ms';
-  document.getElementById('cost').textContent = '$' + (d.cost_est ?? 0).toFixed(4);
-  document.getElementById('prov').textContent = d.provider || 'heuristic-local';
-  document.getElementById('mode').textContent = 'MODE: ' + (d.mode || 'HEURISTIC (local)');
-  if (d.nexus_note) document.getElementById('nexusnote').textContent = d.nexus_note;
-  const ul = document.getElementById('files'); ul.innerHTML = '';
-  (d.files || []).forEach(f => { const li = document.createElement('li'); li.textContent = f; ul.appendChild(li); });
+const FALLBACK = {cards:[{agent:"Triage",mode:"NEXUS (live)",severity:"critical",reason:"fallback — triage_all.json tidak ditemukan",latency_ms:0,cost_est:0}]};
+fetch('triage_all.json').then(r => r.ok ? r.json() : FALLBACK).catch(() => FALLBACK).then(d => {
+  document.getElementById('meta').textContent =
+    `PR #${d.pr} — ${d.title} (${d.repo}) · CI: ${d.ci_status ?? 'n/a'} · wall-clock ${d.wall_clock_ms ?? '?'} ms`;
+  const grid = document.getElementById('grid');
+  let totalLat = 0, totalCost = 0;
+  (d.cards || []).forEach(c => {
+    totalLat += c.latency_ms || 0; totalCost += c.cost_est || 0;
+    const badge = (c.mode || '').includes('NEXUS') ? '' : ' local';
+    const key = c.severity ?? c.verdict ?? '';
+    const sev = key ? `<span class="sev ${key}">${String(key).toUpperCase()}</span>` : '';
+    const el = document.createElement('div'); el.className = 'card';
+    let body = `
+      <div class="head"><h2>${c.agent ?? 'agent'}</h2>
+        <span class="badge${badge}">MODE: ${c.mode ?? '?'}</span>${sev}</div>
+      <dl>
+        ${c.reason ? `<dt>Reason</dt><dd>${c.reason}</dd>` : ''}
+        ${c.root_cause ? `<dt>Root cause</dt><dd>${c.root_cause}</dd>` : ''}
+        ${c.flaky_or_regression ? `<dt>Class</dt><dd>${c.flaky_or_regression}</dd>` : ''}
+        ${c.duplicates?.length ? `<dt>Duplicates</dt><dd>${c.duplicates.map(x=>`#${x.number} ${x.title} (${x.similarity})`).join('; ')}</dd>` : (c.agent==='DuplicateHunter'?'<dt>Duplicates</dt><dd>— (verdict: '+(c.verdict||'none')+')</dd>':'')}
+        ${c.reviewers?.length ? `<dt>Reviewers</dt><dd>${c.reviewers.join(', ')} — ${c.based_on ?? ''}</dd>` : (c.agent==='ReviewerRouter'?`<dt>Reviewers</dt><dd>— ${c.based_on ?? ''}</dd>`:'')}
+        ${c.impacted_modules?.length ? `<dt>Impacted</dt><dd>${c.impacted_modules.join(', ')}</dd>` : ''}
+        ${c.sensitive_areas?.length ? `<dt>Sensitive</dt><dd>${c.sensitive_areas.join(', ')}</dd>` : ''}
+        ${c.risk_note ? `<dt>Risk</dt><dd>${c.risk_note}</dd>` : ''}
+        ${c.files?.length ? `<dt>Files</dt><dd>${c.files.join(', ')}</dd>` : ''}
+        ${c.provider ? `<dt>Provider</dt><dd>${c.provider}${c.nexus_model ? ' ('+c.nexus_model+')' : ''}</dd>` : ''}
+      </dl>
+      ${c.suggested_patch ? `<pre class="patch">${String(c.suggested_patch).replace(/</g,'&lt;')}</pre>` : ''}
+      <div class="meters">
+        <div>Latency<b>${c.latency_ms ?? 0} ms</b></div>
+        <div>Cost est.<b>$${(c.cost_est ?? 0).toFixed(6)}</b></div>
+        <div>Tokens<b>${c.tokens ? c.tokens.in + '/' + c.tokens.out : '—'}</b></div>
+      </div>`;
+    el.innerHTML = body; grid.appendChild(el);
+  });
+  document.getElementById('totals').innerHTML = `
+    <div>Wall-clock (paralel)<b>${d.wall_clock_ms ?? '—'} ms</b></div>
+    <div>Σ latensi 5 agen<b>${Math.round(totalLat)} ms</b></div>
+    <div>Σ cost est.<b>$${totalCost.toFixed(6)}</b></div>
+    <div>Modal (terlama 1 agen)<b>${Math.max(...(d.cards||[]).map(c=>c.latency_ms||0))} ms</b></div>`;
 });
 </script>
 </body>
