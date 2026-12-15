@@ -116,7 +116,7 @@ class NexusProvider:
             "agent": agent, "provider": "nexus-auto", "mode": "NEXUS (live)",
             "nexus_model": meta["model"], "latency_ms": meta["latency_ms"],
             "tokens": meta["tokens"], "cost_est": meta["cost_est"],
-            "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, bukan invoice resmi)",
+            "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, not an official invoice)",
             "_raw": meta["raw"][:200] if j is None else None, "_err": fallback_note if j is None else None,
             **(j or {})}
 
@@ -305,7 +305,7 @@ def main():
     doc = {"repo": args.repo, "pr": args.pr, "title": pr["title"],
            "author": pr["user"]["login"], "ci_status": ci,
            "wall_clock_ms": round((time.perf_counter() - t0) * 1000, 2),
-           "cost_note": "cost_est = estimasi rate (bukan invoice resmi)",
+           "cost_note": "cost_est = rate estimate, not an official invoice",
            "cards": cards}
     if args.provider != "all":
         doc = cards[0]
