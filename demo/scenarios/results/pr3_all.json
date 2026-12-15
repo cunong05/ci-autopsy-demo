@@ -4,7 +4,7 @@
   "title": "feat: express checkout surcharge (retry)",
   "author": "cunong05",
   "ci_status": "pending",
-  "wall_clock_ms": 5435.99,
+  "wall_clock_ms": 3613.61,
   "cost_note": "cost_est = estimasi rate (bukan invoice resmi)",
   "cards": [
     {
@@ -12,7 +12,7 @@
       "provider": "nexus-auto",
       "mode": "NEXUS (live)",
       "nexus_model": "glm-5p3-flash",
-      "latency_ms": 2872.85,
+      "latency_ms": 1508.14,
       "tokens": {
         "in": 225,
         "out": 55
@@ -22,7 +22,7 @@
       "_raw": null,
       "_err": null,
       "severity": "critical",
-      "reason": "Reintroduces the hidden $5 express fee previously fixed, knowingly duplicating the bug from PR #1",
+      "reason": "Reintroduces the hidden $5 express fee previously fixed, causing unit test failure and incorrect charge to users",
       "suggested_reviewer": "payments-team",
       "flaky_or_regression": "regression",
       "files": [
@@ -38,19 +38,19 @@
       "agent": "FailureDoctor",
       "provider": "nexus-auto",
       "mode": "NEXUS (live)",
-      "nexus_model": "glm-5p3",
-      "latency_ms": 2349.63,
+      "nexus_model": "glm-5p3-flash",
+      "latency_ms": 1758.61,
       "tokens": {
-        "in": 340,
-        "out": 137
+        "in": 263,
+        "out": 178
       },
-      "cost_est": 0.000257,
+      "cost_est": 0.000306,
       "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, bukan invoice resmi)",
       "_raw": null,
       "_err": null,
-      "root_cause": "process_payment adds a hidden +5 express surcharge, failing the unit test (duplicate of PR #1 bug)",
+      "root_cause": "PR re-introduces the hidden $5 express fee from PR #1, breaking the total calculation unit test (CI run itself passed, but code regression vs main).",
       "flaky_or_regression": "regression",
-      "suggested_patch": "--- a/demo/payment.py\n+++ b/demo/payment.py\n@@ -4,4 +4,4 @@\n def process_payment(qty, unit_price):\n-    logging.info(\"express checkout total=%s\", total)\n-    return total + 5  # BUG (duplicate of PR #1): hidden fee fails the unit test\n+    logging.info(\"checkout total=%s\", total)\n+    return total\n",
+      "suggested_patch": "--- a/demo/payment.py\n+++ b/demo/payment.py\n@@\n-    # re-attempt of the express checkout idea (same hidden-fee bug as PR #1)\n     total = qty * unit_price\n-    logging.info(\"express checkout total=%s\", total)\n-    return total + 5  # BUG (duplicate of PR #1): hidden fee fails the unit test\n+    logging.info(\"checkout total=%s\", total)\n+    return total  # fixed: removed hidden express fee from PR #1 (main must be green)",
       "repo": "cunong05/ci-autopsy-demo",
       "pr": 3,
       "title": "feat: express checkout surcharge (retry)",
@@ -62,7 +62,7 @@
       "provider": "nexus-auto",
       "mode": "NEXUS (live)",
       "nexus_model": "glm-5p3-flash",
-      "latency_ms": 1171.02,
+      "latency_ms": 1302.65,
       "tokens": {
         "in": 247,
         "out": 39
@@ -75,7 +75,7 @@
         {
           "number": 1,
           "title": "Add express checkout (demo PR)",
-          "similarity": 0.9
+          "similarity": 0.95
         }
       ],
       "verdict": "likely",
@@ -90,17 +90,17 @@
       "provider": "nexus-auto",
       "mode": "NEXUS (live)",
       "nexus_model": "glm-5p3-flash",
-      "latency_ms": 1648.81,
+      "latency_ms": 1402.74,
       "tokens": {
         "in": 117,
-        "out": 91
+        "out": 54
       },
-      "cost_est": 0.000154,
+      "cost_est": 9.9e-05,
       "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, bukan invoice resmi)",
       "_raw": null,
       "_err": null,
       "reviewers": [],
-      "based_on": "No CODEOWNERS file exists and the only contributor is the PR author (cunong05), so no distinct reviewer can be identified.",
+      "based_on": "No CODEOWNERS file exists and the only contributor (cunong05) is the PR author, so no eligible reviewers can be identified.",
       "repo": "cunong05/ci-autopsy-demo",
       "pr": 3,
       "title": "feat: express checkout surcharge (retry)",
@@ -112,12 +112,12 @@
       "provider": "nexus-auto",
       "mode": "NEXUS (live)",
       "nexus_model": "deepseek-v4p1-flash-1017-ultrafast",
-      "latency_ms": 2019.89,
+      "latency_ms": 1885.85,
       "tokens": {
         "in": 256,
-        "out": 195
+        "out": 224
       },
-      "cost_est": 0.000331,
+      "cost_est": 0.000374,
       "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, bukan invoice resmi)",
       "_raw": null,
       "_err": null,
@@ -127,7 +127,7 @@
       "sensitive_areas": [
         "payment"
       ],
-      "risk_note": "Diff reintroduces the PR #1 hidden express fee (+5) in process_payment, breaking the unit test and shipping a known billing bug \u2014 revert before merge.",
+      "risk_note": "Reintroduces PR #1's hidden +5 express fee in process_payment, so unit tests fail and customers are overcharged; revert the return/logging changes before merge.",
       "files": [
         "demo/payment.py"
       ],

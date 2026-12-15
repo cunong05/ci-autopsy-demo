@@ -4,7 +4,7 @@
   "title": "test: timing budget check (flaky demo)",
   "author": "cunong05",
   "ci_status": "pending",
-  "wall_clock_ms": 5049.01,
+  "wall_clock_ms": 6615.25,
   "cost_note": "cost_est = estimasi rate (bukan invoice resmi)",
   "cards": [
     {
@@ -12,18 +12,18 @@
       "provider": "nexus-auto",
       "mode": "NEXUS (live)",
       "nexus_model": "glm-5p3-flash",
-      "latency_ms": 1555.83,
+      "latency_ms": 1264.88,
       "tokens": {
         "in": 193,
-        "out": 101
+        "out": 53
       },
-      "cost_est": 0.00018,
+      "cost_est": 0.000108,
       "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, bukan invoice resmi)",
       "_raw": null,
       "_err": null,
-      "severity": "minor",
-      "reason": "Test-only change that intentionally adds a flaky test (passes ~10% of runs), impacting CI reliability but not production code.",
-      "suggested_reviewer": "qa-infra",
+      "severity": "critical",
+      "reason": "Adds a deliberately flaky test that fails ~90% of runs and will destabilize CI.",
+      "suggested_reviewer": "test-infra-team",
       "flaky_or_regression": "flaky",
       "files": [
         "tests/test_flaky.py"
@@ -38,19 +38,19 @@
       "agent": "FailureDoctor",
       "provider": "nexus-auto",
       "mode": "NEXUS (live)",
-      "nexus_model": "deepseek-v4p1-flash-1017-ultrafast",
-      "latency_ms": 1513.56,
+      "nexus_model": "glm-5p3",
+      "latency_ms": 2841.88,
       "tokens": {
-        "in": 356,
-        "out": 340
+        "in": 308,
+        "out": 206
       },
-      "cost_est": 0.000563,
+      "cost_est": 0.000355,
       "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, bukan invoice resmi)",
       "_raw": null,
       "_err": null,
-      "root_cause": "Test asserts random.randint(1,10) == 3, so it fails ~90% of runs by design (non-deterministic assertion, not a real timing/regression issue).",
+      "root_cause": "New test is flaky by design: random.randint(1,10) only passes ~10% of runs, so CI fails intermittently",
       "flaky_or_regression": "flaky",
-      "suggested_patch": "--- a/tests/test_flaky.py\n+++ b/tests/test_flaky.py\n@@ -1,7 +1,10 @@\n-import unittest, random\n+import unittest\n+from unittest import mock\n \n class TestFlaky(unittest.TestCase):\n     def test_random_timeout_budget(self):\n-        # FLAKY by design: passes ~10% of runs (demo untuk flaky detection)\n-        lucky = random.randint(1, 10)\n-        self.assertEqual(lucky, 3, \"timing budget exceeded (flaky demo)\")\n+        # Deterministic: patch randomness instead of relying on a 1-in-10 draw.\n+        with mock.patch(\"random.randint\", return_value=3) as m:\n+            import random\n+            lucky = random.randint(1, 10)\n+            m.assert_called_once_with(1, 10)\n+        self.assertEqual(lucky, 3, \"timing budget exceeded (flaky demo)\")\n",
+      "suggested_patch": "--- a/tests/test_flaky.py\n+++ b/tests/test_flaky.py\n@@ -1,7 +1,8 @@\n import unittest, random\n+from unittest import mock\n \n class TestFlaky(unittest.TestCase):\n     def test_random_timeout_budget(self):\n-        # FLAKY by design: passes ~10% of runs (demo untuk flaky detection)\n-        lucky = random.randint(1, 10)\n+        # Deterministic: mock the randomness so the test is not flaky\n+        with mock.patch('random.randint', return_value=3):\n+            lucky = random.randint(1, 10)\n         self.assertEqual(lucky, 3, \"timing budget exceeded (flaky demo)\")",
       "repo": "cunong05/ci-autopsy-demo",
       "pr": 7,
       "title": "test: timing budget check (flaky demo)",
@@ -62,12 +62,12 @@
       "provider": "nexus-auto",
       "mode": "NEXUS (live)",
       "nexus_model": "glm-5p3-flash",
-      "latency_ms": 1198.54,
+      "latency_ms": 1133.64,
       "tokens": {
         "in": 212,
-        "out": 20
+        "out": 17
       },
-      "cost_est": 6.2e-05,
+      "cost_est": 5.7e-05,
       "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, bukan invoice resmi)",
       "_raw": null,
       "_err": null,
@@ -84,19 +84,19 @@
       "provider": "nexus-auto",
       "mode": "NEXUS (live)",
       "nexus_model": "glm-5p3-flash",
-      "latency_ms": 1756.39,
+      "latency_ms": 1272.07,
       "tokens": {
         "in": 120,
-        "out": 73
+        "out": 48
       },
-      "cost_est": 0.000128,
+      "cost_est": 9e-05,
       "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, bukan invoice resmi)",
       "_raw": null,
       "_err": null,
       "reviewers": [
         "cunong05"
       ],
-      "based_on": "No CODEOWNERS file exists, so the commit author (cunong05) is the only available reviewer for the tests directory change.",
+      "based_on": "No CODEOWNERS defined; PR author cunong05 is the sole contributor to the touched test file, so they are suggested for self-review.",
       "repo": "cunong05/ci-autopsy-demo",
       "pr": 7,
       "title": "test: timing budget check (flaky demo)",
@@ -107,13 +107,13 @@
       "agent": "BlastRadius",
       "provider": "nexus-auto",
       "mode": "NEXUS (live)",
-      "nexus_model": "glm-5p3",
-      "latency_ms": 1628.28,
+      "nexus_model": "deepseek-v4p1-flash-1017-ultrafast",
+      "latency_ms": 1670.86,
       "tokens": {
-        "in": 169,
-        "out": 46
+        "in": 222,
+        "out": 185
       },
-      "cost_est": 9.4e-05,
+      "cost_est": 0.000311,
       "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (rate estimate, bukan invoice resmi)",
       "_raw": null,
       "_err": null,
@@ -123,7 +123,7 @@
       "sensitive_areas": [
         "none"
       ],
-      "risk_note": "New intentionally flaky test only; no production code touched, but may destabilize CI.",
+      "risk_note": "Adds an intentionally flaky test that will cause nondeterministic CI failures.",
       "files": [
         "tests/test_flaky.py"
       ],

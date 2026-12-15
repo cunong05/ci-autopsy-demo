@@ -1,80 +1,80 @@
-# CI Autopsy — Design Doc FINAL (gabungan agent + user/ChatGPT)
+# CI Autopsy — Design Doc FINAL (combined agent + user/ChatGPT)
 
-Status: FINAL — disetujui user 15 Des. KOREKSI: build mulai HARI INI tanpa menunggu kupon Nexus (adapter model swappable; Nexus disambungkan saat kupon tiba). D1 vertical slice: 15 Des.
-Kompetisi: Fireworks Ultra-fast Buildathon (+ Burn The Chat/OpenUI sebagai jalur kedua)
-Track: Indie (solo). Build: 15–21 Des (deadline submit 21 Des 14:59 WIB) — JANGAN mulai koding sebelum promo code Nexus masuk (rules buildathon).
-Cadangan: Standup-less (/root/fireworks-standupless-DESIGN.md) — keputusan pindah cadangan paling lambat 18 Des pagi.
+Status: FINAL — approved by user Dec 15. CORRECTION: build starts TODAY without waiting for the Nexus coupon (swappable model adapter; Nexus gets connected when the coupon arrives). D1 vertical slice: Dec 15.
+Competition: Fireworks Ultra-fast Buildathon (+ Burn The Chat/OpenUI as a second track)
+Track: Indie (solo). Build: Dec 15–21 (submission deadline Dec 21, 14:59 WIB) — do NOT start coding before the Nexus promo code arrives (buildathon rules).
+Fallback: Standup-less (/root/fireworks-standupless-DESIGN.md) — fallback decision no later than Dec 18 morning.
 
-## Satu kalimat
-Satu PR atau kegagalan CI masuk, lima agen paralel di Nexus Auto mengisi kartu diagnosis live dalam hitungan detik — severity, duplikat, reviewer, diagnosis tes + draft patch, blast radius — lengkap dengan biaya dan latensi per agen.
+## One-liner
+One PR or CI failure comes in, five parallel agents on Nexus Auto fill live diagnosis cards within seconds — severity, duplicates, reviewers, test diagnosis + draft patch, blast radius — complete with cost and latency per agent.
 
 ## Problem
-Maintainer & tim kecil kewalahan memilah PR/issue/CI failure. Konteks tersebar di diff, history repo, log CI, kepemilikan file. Alat existing pakai satu model besar untuk semua langkah — lambat & mahal untuk triase yang sebenarnya ringan.
+Maintainers & small teams are overwhelmed triaging PRs/issues/CI failures. Context is scattered across diffs, repo history, CI logs, and file ownership. Existing tools use one big model for every step — slow & expensive for triage that is actually lightweight.
 
-## Solusi — pipeline triase paralel
-Input: 1 event (PR dibuka / CI gagal). 5 agen bersamaan, tugas sempit, routing Nexus Auto: langkah ringan → open model ultra-fast, langkah sulit → closed model. Kartu terisi streaming saat tiap agen selesai (bukan menunggu semua).
+## Solution — parallel triage pipeline
+Input: 1 event (PR opened / CI failed). 5 agents at once, narrow tasks, Nexus Auto routing: lightweight steps → ultra-fast open models, hard steps → closed models. Cards fill in streaming as each agent finishes (no waiting for all).
 
-### Lima agen (tetap, tidak ditambah)
-1. **Severity** — critical/major/minor/cosmetic dari diff+log + alasan 1 baris
-2. **Duplicate Hunter** — PR/issue serupa dari history repo + skor kemiripan
-3. **Reviewer Router** — dari kepemilikan file (blame/CODEOWNERS) + history review
-4. **Test Doctor** — diagnosis kegagalan CI, bedakan **flaky vs regresi asli**, draft patch / tes hilang
-5. **Blast Radius** — file/modul/fitur terdampak + tanda area sensitif (payment, auth, migrasi)
+### Five agents (fixed, no additions)
+1. **Severity** — critical/major/minor/cosmetic from diff+log + a 1-line reason
+2. **Duplicate Hunter** — similar PRs/issues from repo history + similarity scores
+3. **Reviewer Router** — from file ownership (blame/CODEOWNERS) + review history
+4. **Test Doctor** — CI failure diagnosis, distinguish **flaky vs real regression**, draft patch / missing test
+5. **Blast Radius** — impacted files/modules/features + sensitive-area flags (payment, auth, migration)
 
 ### Dashboard
-- Kartu per agen, streaming terisi
-- Meter live: latensi per agen, token, biaya per route, **total biaya vs satu model frontier** (bukti angka)
-- Aksi per kartu: assign reviewer, tandai duplikat, terapkan draft patch, rerun CI
-- Burn The Chat variant: kartu sama dirender sebagai OpenUI (jawaban AI = layar bisa diklik)
+- One card per agent, filled via streaming
+- Live meters: latency per agent, tokens, cost per route, **total cost vs one frontier model** (numbers as proof)
+- Per-card actions: assign reviewer, mark duplicate, apply draft patch, rerun CI
+- Burn The Chat variant: the same cards rendered as OpenUI (AI answers = clickable screen)
 
-## Kenapa menang (kriteria juri)
-- **Nexus usage**: routing Auto adalah inti produk, dibuktikan angka live
-- **Ultra-fast relevance**: triase paralel massal = kebutuhan natural kecepatan; 5 agen selesai bersamaan = fitur
-- **Originality**: bukan PR-reviewer generik; observability biaya/latensi multi-agen = twist jarang
-- **End-to-end terkendali**: repo demo publik sendiri, GitHub Actions gratis, failure direkayasa; output = diagnosis (toleran kesalahan), bukan config yang harus valid 100%
+## Why it wins (judging criteria)
+- **Nexus usage**: Auto routing is the core of the product, proven with live numbers
+- **Ultra-fast relevance**: massive parallel triage = a natural need for speed; 5 agents finishing together = a feature
+- **Originality**: not a generic PR-reviewer; multi-agent cost/latency observability = a rare twist
+- **Controlled end-to-end**: our own public demo repo, free GitHub Actions, engineered failures; output = diagnosis (fault-tolerant), not config that must be 100% valid
 
-## Scope yang dikunci
-- 1 repo demo publik (ci-autopsy-demo, akun cunong05) — TANPA GitHub App penuh
-- GitHub **API polling + PAT** (webhook hanya kalau ternyata lebih cepat jalan)
-- 5 agen tetap; **fallback hari ke-3: potong ke 3 agen** (Severity, Test Doctor, Blast Radius) — 3 kartu bagus > 5 kartu setengah jadi
-- Dashboard 1 halaman tanpa auth rumit; draft patch = usulan, tidak auto-merge
-- **D1 WAJIB vertical slice**: 1 PR → 1 agen → 1 kartu end-to-end sebelum bangun sisanya
+## Locked scope
+- 1 public demo repo (ci-autopsy-demo, cunong05 account) — NO full GitHub App
+- GitHub **API polling + PAT** (webhooks only if they turn out to be faster to ship)
+- 5 fixed agents; **day-3 fallback: cut to 3 agents** (Severity, Test Doctor, Blast Radius) — 3 good cards > 5 half-finished cards
+- Single-page dashboard with no complicated auth; draft patch = proposal, no auto-merge
+- **D1 REQUIRES a vertical slice**: 1 PR → 1 agent → 1 card end-to-end before building the rest
 
-## Di luar scope
+## Out of scope
 Multi-repo/tenant/billing, auto-merge/auto-close, training/fine-tuning.
 
-## Jadwal 15–21 Des (event-driven)
-- **15 Des**: kunci scope, repo demo + PR & CI failure contoh, kerangka pipeline. **Vertical slice malam ini.**
-- **16 Des**: demo/office hours Fireworks → pipeline end-to-end kasar + dashboard kartu live
-- **17 Des**: hari istirahat resmi (perbaikan ringan saja)
-- **18 Des**: showcase + form submit dibuka; poles meter biaya/latensi; adaptasi kartu OpenUI utk Burn The Chat. **Deadline keputusan cadangan Standup-less (pagi).**
-- **19–20 Des**: uji demo berulang, video 2 versi (Fireworks + Burn The Chat), README, siapkan posting X/LinkedIn (wajib Burn The Chat — posting hanya setelah build diterima)
-- **21 Des 14:59 WIB**: DEADLINE SUBMIT kedua kompetisi
+## Schedule Dec 15–21 (event-driven)
+- **Dec 15**: lock scope, demo repo + example PR & CI failure, pipeline skeleton. **Vertical slice tonight.**
+- **Dec 16**: Fireworks demo/office hours → rough end-to-end pipeline + live card dashboard
+- **Dec 17**: official rest day (light improvements only)
+- **Dec 18**: showcase + submission form opens; polish cost/latency meters; OpenUI card adaptation for Burn The Chat. **Standup-less fallback decision deadline (morning).**
+- **Dec 19–20**: repeated demo testing, video in 2 versions (Fireworks + Burn The Chat), README, prepare X/LinkedIn posts (Burn The Chat requires it — post only after build acceptance)
+- **Dec 21, 14:59 WIB**: SUBMISSION DEADLINE for both competitions
 
-## Demo script 90 detik
-1. (0–15s) PR dibuka, CI gagal — "berapa lama sampai maintainer tahu apa yang terjadi?"
-2. (15–45s) Live: dashboard menerima event, 5 kartu bekerja paralel, terisi satu per satu
-3. (45–75s) Zoom kartu: Test Doctor (flaky vs regresi + draft patch), Duplicate Hunter menemukan PR lama sama; meter menunjukkan biaya jauh di bawah satu model frontier
-4. (75–90s) Klik assign reviewer + terapkan draft patch; kalimat "My favorite feature about Fireworks Nexus is…"
+## 90-second demo script
+1. (0–15s) PR opened, CI fails — "how long until the maintainer knows what happened?"
+2. (15–45s) Live: dashboard receives the event, 5 cards working in parallel, filling in one by one
+3. (45–75s) Zoom into cards: Test Doctor (flaky vs regression + draft patch), Duplicate Hunter finds the same old PR; the meters show cost far below one frontier model
+4. (75–90s) Click assign reviewer + apply draft patch; close with "My favorite feature about Fireworks Nexus is…"
 
-## Risiko & mitigasi
-| Risiko | Mitigasi |
+## Risks & mitigations
+| Risk | Mitigation |
 |---|---|
-| Integrasi GitHub ribet | 1 repo demo, polling API, tanpa webhook/app |
-| Output agen tidak konsisten | Format terstruktur per agen, validasi sebelum tampil, fallback teks aman |
-| **Kupon Nexus belum tiba** | **Bangun pipeline dgn antarmuka model yang bisa diganti (adapter) — mulai sekarang tanpa Nexus, sambungkan saat kupon datang** |
-| Kode hang/crash (pelajaran VM) | Semua batch chunked, load check, proses pendek |
-| **Project sama di 2 kompetisi** | Cek rules Fireworks & Burn The Chat sebelum submit; kalau salah satu melarang → prioritas Fireworks |
-| Posting X/LinkedIn wajib (Burn The Chat) | Teks posting disiapkan sejak awal |
-| Hadiah perangkat ke Indonesia | Cek pengiriman & pajak sebelum mengharapkan kategori itu |
+| GitHub integration is painful | 1 demo repo, API polling, no webhook/app |
+| Inconsistent agent output | Structured format per agent, validate before display, safe text fallback |
+| **Nexus coupon not yet arrived** | **Build the pipeline with a swappable model adapter — start now without Nexus, connect it when the coupon arrives** |
+| Code hang/crash (VM lesson) | All batches chunked, load checks, short-lived processes |
+| **Same project in 2 competitions** | Check Fireworks & Burn The Chat rules before submitting; if either forbids it → prioritize Fireworks |
+| X/LinkedIn posting required (Burn The Chat) | Post copy prepared from day one |
+| Hardware prizes shipped to Indonesia | Check shipping & taxes before counting on that category |
 
-## Yang belum terverifikasi (cek segera)
-1. Kupon Nexus & batas pemakaiannya (email approval belum masuk — cek inbox harian)
-2. Rules dual-competition Fireworks × Burn The Chat
-3. Slot kredit $100 OpenUI (150 build pertama) — masih tersedia?
-4. Pengiriman & pajak hadiah perangkat Burn The Chat ke Indonesia
-5. Standup-less kit yang bisa direuse: Q&A juri, struktur video, X-post template (edit konteks)
+## Not yet verified (check soon)
+1. Nexus coupon & usage limits (approval email not received yet — check inbox daily)
+2. Fireworks × Burn The Chat dual-competition rules
+3. $100 OpenUI credit slot (first 150 builds) — still available?
+4. Shipping & taxes for Burn The Chat hardware prizes to Indonesia
+5. Reusable Standup-less kit: judge Q&A, video structure, X-post template (edit per context)
 
 ## Artifacts
-- Design doc ini: /root/ci-autopsy-DESIGN.md (sumber kebenaran)
-- Cadangan: /root/fireworks-standupless-DESIGN.md + /root/standupless-submission-kit.md (bagian non-kode reusable)
+- This design doc: /root/ci-autopsy-DESIGN.md (source of truth)
+- Fallback: /root/fireworks-standupless-DESIGN.md + /root/standupless-submission-kit.md (reusable non-code sections)

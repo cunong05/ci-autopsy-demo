@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>cunong05/ci-autopsy-demo — Post-mortem dashboard</title>
@@ -48,8 +48,8 @@
   <span class="pub">Public</span>
   <span class="badge">MODE: NEXUS (live) — Nexus Auto</span>
 </header>
-<h1>🩺 Post-mortem otomatis untuk CI merah — 5 agen paralel, hasilnya jadi kartu</h1>
-<div class="sub">Sumber: <code>triage_all.json</code> dari <code>python3 cli/autopsy.py --pr &lt;N&gt; --provider all</code> · contoh output skenario demo ada di <code>demo/scenarios/results/</code> · <span id="meta">…</span></div>
+<h1>🩺 Automated post-mortem for red CI — 5 parallel agents, results rendered as cards</h1>
+<div class="sub">Source: <code>triage_all.json</code> from <code>python3 cli/autopsy.py --pr &lt;N&gt; --provider all</code> · demo scenario sample outputs in <code>demo/scenarios/results/</code> · <span id="meta">…</span></div>
 
 <div class="toolbar">
   <div class="group" id="filters"></div>
@@ -66,9 +66,9 @@
 
 <div class="grid" id="grid"></div>
 <div class="totals" id="totals"></div>
-<div class="note">Disclaimer kejujuran: <b>cost_est = estimasi rate</b> ($0.15/$1.50 per 1M token, kelas ultrafast flash), <b>bukan invoice resmi</b>. Patch dari FailureDoctor adalah <b>USULAN</b> — tidak pernah auto-apply.</div>
+<div class="note">Honesty disclaimer: <b>cost_est = rate estimate</b> ($0.15/$1.50 per 1M tokens, ultrafast flash class), <b>not an official invoice</b>. Patches from FailureDoctor are <b>PROPOSALS</b> — never auto-applied.</div>
 <script>
-const FALLBACK = {cards:[{agent:"Triage",mode:"NEXUS (live)",severity:"critical",reason:"fallback — triage_all.json tidak ditemukan",latency_ms:0,cost_est:0}]};
+const FALLBACK = {cards:[{agent:"Triage",mode:"NEXUS (live)",severity:"critical",reason:"fallback — triage_all.json not found",latency_ms:0,cost_est:0}]};
 fetch('triage_all.json').then(r => r.ok ? r.json() : FALLBACK).catch(() => FALLBACK).then(d => {
   document.getElementById('meta').textContent =
     `PR #${d.pr} — ${d.title} (${d.repo}) · CI: ${d.ci_status ?? 'n/a'} · wall-clock ${d.wall_clock_ms ?? '?'} ms`;
@@ -118,10 +118,10 @@ fetch('triage_all.json').then(r => r.ok ? r.json() : FALLBACK).catch(() => FALLB
     grid.appendChild(el);
   });
   document.getElementById('totals').innerHTML = `
-    <div>Wall-clock (paralel)<b>${d.wall_clock_ms ?? '—'} ms</b></div>
-    <div>Σ latensi agen<b>${Math.round(totalLat)} ms</b></div>
+    <div>Wall-clock (parallel)<b>${d.wall_clock_ms ?? '—'} ms</b></div>
+    <div>Σ agent latency<b>${Math.round(totalLat)} ms</b></div>
     <div>Σ cost est.<b>$${totalCost.toFixed(6)}</b></div>
-    <div>Modal (terlama 1 agen)<b>${Math.max(...(d.cards||[]).map(c=>c.latency_ms||0))} ms</b></div>`;
+    <div>Critical path (slowest agent)<b>${Math.max(...(d.cards||[]).map(c=>c.latency_ms||0))} ms</b></div>`;
 });
 </script>
 </body>
