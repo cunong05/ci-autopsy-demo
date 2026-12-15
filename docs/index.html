@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>cunong05/ci-autopsy-demo — Post-mortem dashboard</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: ui-sans-serif, system-ui, sans-serif; background:#0d1117; color:#e6edf3; margin:0; padding:2rem; }
+  header.repo { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; margin-bottom:.25rem; }
+  header.repo .repo-name { font-size:1.25rem; font-weight:700; }
+  header.repo .repo-owner { color:#8b949e; font-weight:400; }
+  .pub { font-size:.7rem; color:#8b949e; border:1px solid #30363d; border-radius:999px; padding:.1rem .55rem; }
+  h1 { font-size:1rem; font-weight:600; margin:.2rem 0 0; color:#e6edf3; }
+  .sub { color:#8b949e; font-size:.85rem; margin:.4rem 0 1.25rem; }
+  .toolbar { display:flex; gap:1.25rem; align-items:center; flex-wrap:wrap; background:#161b22; border:1px solid #30363d; border-radius:12px; padding:.7rem 1.1rem; margin-bottom:1.25rem; font-size:.85rem; }
+  .toolbar .group { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
+  .toolbar label.tog { display:inline-flex; gap:.4rem; align-items:center; cursor:pointer; user-select:none; border:1px solid #30363d; border-radius:999px; padding:.2rem .7rem; }
+  .toolbar label.tog.off { opacity:.45; }
+  .toolbar input { accent-color:#58a6ff; }
+  .legend { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; }
+  .legend .sev { cursor:default; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:1.25rem; max-width:1400px; }
+  .card.hidden { display:none; }
+  .card { background:#161b22; border:1px solid #30363d; border-radius:12px; padding:1.1rem 1.25rem; }
+  .head { display:flex; justify-content:space-between; align-items:center; gap:.5rem; flex-wrap:wrap; }
+  h2 { font-size:1rem; margin:0; }
+  .badge { font-size:.7rem; color:#3fb950; border:1px solid #3fb950; border-radius:999px; padding:.15rem .6rem; white-space:nowrap; }
+  .badge.local { color:#d29922; border-color:#d29922; }
+  .sev { padding:.15rem .6rem; border-radius:999px; font-weight:700; font-size:.72rem; }
+  .sev.critical { background:#3d1418; color:#f85149; border:1px solid #f85149; }
+  .sev.major, .sev.possible { background:#3d2e00; color:#d29922; border:1px solid #d29922; }
+  .sev.minor, .sev.none { background:#0e3420; color:#3fb950; border:1px solid #3fb950; }
+  .sev.likely { background:#3d1418; color:#f85149; border:1px solid #f85149; }
+  .sev.cosmetic { background:#1b2635; color:#58a6ff; border:1px solid #58a6ff; }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:.3rem .8rem; margin:.8rem 0 0; font-size:.85rem; }
+  dt { color:#8b949e; } dd { margin:0; }
+  .meters { margin-top:.9rem; border-top:1px solid #30363d; padding-top:.7rem; display:flex; gap:1.4rem; font-size:.8rem; }
+  .meters b { font-size:1.05rem; display:block; }
+  pre.patch { font-family:ui-monospace,monospace; font-size:.72rem; background:#0d1117; border:1px solid #30363d; border-radius:6px; padding:.5rem; overflow:auto; max-height:180px; margin:.5rem 0 0; color:#79c0ff; }
+  .note { color:#8b949e; font-size:.72rem; margin-top:1rem; }
+  .totals { margin-top:1.5rem; background:#161b22; border:1px solid #30363d; border-radius:12px; padding:1rem 1.25rem; display:flex; gap:2.5rem; flex-wrap:wrap; font-size:.9rem; }
+  .totals b { font-size:1.3rem; display:block; }
+</style>
+</head>
+<body>
+<header class="repo">
+  <span class="repo-name"><span class="repo-owner">cunong05 /</span> ci-autopsy-demo</span>
+  <span class="pub">Public</span>
+  <span class="badge">MODE: NEXUS (live) — Nexus Auto</span>
+</header>
+<h1>🩺 Post-mortem otomatis untuk CI merah — 5 agen paralel, hasilnya jadi kartu</h1>
+<div class="sub">Sumber: <code>triage_all.json</code> dari <code>python3 cli/autopsy.py --pr &lt;N&gt; --provider all</code> · contoh output skenario demo ada di <code>demo/scenarios/results/</code> · <span id="meta">…</span></div>
+
+<div class="toolbar">
+  <div class="group" id="filters"></div>
+  <div class="group legend" id="legend">
+    <b style="font-size:.75rem;color:#8b949e;">Severity:</b>
+    <span class="sev critical">CRITICAL</span>
+    <span class="sev major">MAJOR</span>
+    <span class="sev minor">MINOR</span>
+    <span class="sev cosmetic">COSMETIC</span>
+    <span class="sev likely">LIKELY&nbsp;(dup)</span>
+    <span class="sev none">NONE</span>
+  </div>
+</div>
+
+<div class="grid" id="grid"></div>
+<div class="totals" id="totals"></div>
+<div class="note">Disclaimer kejujuran: <b>cost_est = estimasi rate</b> ($0.15/$1.50 per 1M token, kelas ultrafast flash), <b>bukan invoice resmi</b>. Patch dari FailureDoctor adalah <b>USULAN</b> — tidak pernah auto-apply.</div>
+<script>
+const FALLBACK = {cards:[{agent:"Triage",mode:"NEXUS (live)",severity:"critical",reason:"fallback — triage_all.json tidak ditemukan",latency_ms:0,cost_est:0}]};
+fetch('triage_all.json').then(r => r.ok ? r.json() : FALLBACK).catch(() => FALLBACK).then(d => {
+  document.getElementById('meta').textContent =
+    `PR #${d.pr} — ${d.title} (${d.repo}) · CI: ${d.ci_status ?? 'n/a'} · wall-clock ${d.wall_clock_ms ?? '?'} ms`;
+  const grid = document.getElementById('grid');
+  const agents = [...new Set((d.cards||[]).map(c => c.agent || 'agent'))];
+  const filters = document.getElementById('filters');
+  const on = Object.fromEntries(agents.map(a => [a, true]));
+  agents.forEach(a => {
+    const lab = document.createElement('label'); lab.className = 'tog';
+    lab.innerHTML = `<input type="checkbox" checked> <b>${a}</b>`;
+    const cb = lab.querySelector('input');
+    cb.addEventListener('change', () => {
+      on[a] = cb.checked; lab.classList.toggle('off', !cb.checked);
+      document.querySelectorAll(`.card[data-agent="${a}"]`).forEach(el => el.classList.toggle('hidden', !cb.checked));
+    });
+    filters.appendChild(lab);
+  });
+  let totalLat = 0, totalCost = 0;
+  (d.cards || []).forEach(c => {
+    totalLat += c.latency_ms || 0; totalCost += c.cost_est || 0;
+    const badge = (c.mode || '').includes('NEXUS') ? '' : ' local';
+    const key = c.severity ?? c.verdict ?? '';
+    const sev = key ? `<span class="sev ${key}">${String(key).toUpperCase()}</span>` : '';
+    const el = document.createElement('div');
+    el.className = 'card'; el.dataset.agent = c.agent || 'agent';
+    el.innerHTML = `
+      <div class="head"><h2>${c.agent ?? 'agent'}</h2>
+        <span class="badge${badge}">MODE: ${c.mode ?? '?'}</span>${sev}</div>
+      <dl>
+        ${c.reason ? `<dt>Reason</dt><dd>${c.reason}</dd>` : ''}
+        ${c.root_cause ? `<dt>Root cause</dt><dd>${c.root_cause}</dd>` : ''}
+        ${c.flaky_or_regression ? `<dt>Class</dt><dd>${c.flaky_or_regression}</dd>` : ''}
+        ${c.duplicates?.length ? `<dt>Duplicates</dt><dd>${c.duplicates.map(x=>`#${x.number} ${x.title} (${x.similarity})`).join('; ')}</dd>` : (c.agent==='DuplicateHunter'?`<dt>Duplicates</dt><dd>— (verdict: ${c.verdict||'none'})</dd>`:'')}
+        ${c.reviewers?.length ? `<dt>Reviewers</dt><dd>${c.reviewers.join(', ')} — ${c.based_on ?? ''}</dd>` : (c.agent==='ReviewerRouter'?`<dt>Reviewers</dt><dd>— ${c.based_on ?? ''}</dd>`:'')}
+        ${c.impacted_modules?.length ? `<dt>Impacted</dt><dd>${c.impacted_modules.join(', ')}</dd>` : ''}
+        ${c.sensitive_areas?.length ? `<dt>Sensitive</dt><dd>${c.sensitive_areas.join(', ')}</dd>` : ''}
+        ${c.risk_note ? `<dt>Risk</dt><dd>${c.risk_note}</dd>` : ''}
+        ${c.files?.length ? `<dt>Files</dt><dd>${c.files.join(', ')}</dd>` : ''}
+        ${c.provider ? `<dt>Provider</dt><dd>${c.provider}${c.nexus_model ? ' ('+c.nexus_model+')' : ''}</dd>` : ''}
+      </dl>
+      ${c.suggested_patch ? `<pre class="patch">${String(c.suggested_patch).replace(/</g,'&lt;')}</pre>` : ''}
+      <div class="meters">
+        <div>Latency<b>${c.latency_ms ?? 0} ms</b></div>
+        <div>Cost est.<b>$${(c.cost_est ?? 0).toFixed(6)}</b></div>
+        <div>Tokens<b>${c.tokens ? c.tokens.in + '/' + c.tokens.out : '—'}</b></div>
+      </div>`;
+    grid.appendChild(el);
+  });
+  document.getElementById('totals').innerHTML = `
+    <div>Wall-clock (paralel)<b>${d.wall_clock_ms ?? '—'} ms</b></div>
+    <div>Σ latensi agen<b>${Math.round(totalLat)} ms</b></div>
+    <div>Σ cost est.<b>$${totalCost.toFixed(6)}</b></div>
+    <div>Modal (terlama 1 agen)<b>${Math.max(...(d.cards||[]).map(c=>c.latency_ms||0))} ms</b></div>`;
+});
+</script>
+</body>
+</html>
