@@ -55,13 +55,60 @@ class HeuristicProvider:
         return card
 
 class NexusProvider:
-    """Stub for the Nexus Auto provider — wired when the coupon arrives."""
+    """Live Nexus Auto provider (model 'auto' on api.fireworks.ai)."""
     name = "nexus"
+    API = "https://api.fireworks.ai/inference/v1/chat/completions"
 
     def __init__(self):
-        raise NotImplementedError(
-            "Nexus provider not yet connected (waiting for coupon). "
-            "Use --provider heuristic.")
+        import os
+        self.key = os.environ.get("NEXUS_API_KEY")
+        if not self.key and os.path.exists("/root/nexus.env"):
+            for line in open("/root/nexus.env"):
+                if line.startswith("NEXUS_API_KEY="):
+                    self.key = line.strip().split("=", 1)[1]
+        if not self.key:
+            raise RuntimeError("NEXUS_API_KEY missing (set env or /root/nexus.env)")
+
+    # rough per-token estimate for ultrafast flash-class models (USD per 1M)
+    PRICE_IN, PRICE_OUT = 0.15, 1.50
+
+    def triage(self, files, diff, pr):
+        import urllib.request
+        touched = [f["filename"] for f in files]
+        prompt = (
+            "You are a PR triage agent. Classify the pull request. "
+            'Reply with ONLY a JSON object: {"severity": "critical|major|minor|cosmetic", '
+            '"reason": "<one line>", "suggested_reviewer": "<team or user>", '
+            '"flaky_or_regression": "flaky|regression|n/a"}.\n'
+            "PR title: %s\nFiles touched: %s\nDiff:\n%s" % (pr.get("title"), touched, diff[:6000])
+        )
+        body = json.dumps({"model": "auto", "max_tokens": 300,
+                           "response_format": {"type": "json_object"},
+                           "messages": [{"role": "user", "content": prompt}]}).encode()
+        req = urllib.request.Request(self.API, data=body, headers={
+            "Authorization": "Bearer " + self.key, "Content-Type": "application/json"})
+        t0 = time.perf_counter()
+        with urllib.request.urlopen(req, timeout=60) as r:
+            resp = json.load(r)
+        ms = (time.perf_counter() - t0) * 1000
+        usage = resp.get("usage", {})
+        u = usage.get("prompt_tokens", 0) * self.PRICE_IN / 1e6 + \
+            usage.get("completion_tokens", 0) * self.PRICE_OUT / 1e6
+        out = resp["choices"][0]["message"].get("content") or ""
+        try:
+            j = json.loads(out[out.find("{"):out.rfind("}") + 1])
+        except Exception:
+            j = {"severity": "major", "reason": out[:200] or "unparseable", "suggested_reviewer": "code-owner"}
+        return {
+            "provider": "nexus-auto",
+            "mode": "NEXUS (live)",
+            "nexus_note": "Nexus Auto connected — angka latensi/biaya hasil Nexus live",
+            "nexus_model": resp.get("model"),
+            "severity": j.get("severity", "major"), "reason": j.get("reason", ""),
+            "files": touched, "suggested_reviewer": j.get("suggested_reviewer", "code-owner"),
+            "latency_ms": round(ms, 2),
+            "tokens": {"in": usage.get("prompt_tokens"), "out": usage.get("completion_tokens")},
+            "cost_est": round(u, 6), "cost_note": "USD est. @ $0.15/$1.50 per 1M tok (ultrafast flash-class)"}
 
 PROVIDERS = {"heuristic": HeuristicProvider, "nexus": NexusProvider}
 
