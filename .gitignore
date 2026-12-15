@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+autopsy/
+demo/scenarios/results/*.tmp
