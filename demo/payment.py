@@ -1,4 +1,4 @@
-# SENSITIVE file: payment logic.
+# SENSITVE file: payment logic.
 import logging
 
 def process_payment(qty, unit_price):
