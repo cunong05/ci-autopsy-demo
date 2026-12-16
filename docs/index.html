@@ -3,189 +3,234 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CI Autopsy: post-mortem dashboard</title>
-<meta name="description" content="Five parallel agents turn a red CI run into diagnosis cards with live latency and cost meters.">
+<title>CI Autopsy: investigation workspace</title>
+<meta name="description" content="Five parallel agents turn a red CI run into diagnosis cards with latency and cost meters.">
 <style>
   :root {
     color-scheme: dark;
-    --bg:#0d1117; --panel:#161b22; --panel-2:#1c2129; --border:#30363d;
-    --text:#e6edf3; --muted:#9aa7b4; --blue:#58a6ff; --green:#3fb950;
-    --red:#f85149; --amber:#d29922; --radius:14px;
+    --bg:#0B1020; --panel:#151C2D; --elevated:#1C263A; --border:#26314A;
+    --accent:#6D7CFF; --success:#27C58B; --warning:#F5B84B; --failure:#F06A73;
+    --text:#F3F6FC; --muted:#9AA7BC; --radius:12px;
   }
   * { box-sizing:border-box; }
   body {
     font-family:ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    background:radial-gradient(1100px 480px at 50% -160px, #1b2a44 0%, var(--bg) 62%);
-    color:var(--text); margin:0; padding:2rem 1.25rem 3rem; line-height:1.5;
+    background:radial-gradient(1100px 460px at 50% -180px, #1C263A 0%, var(--bg) 62%);
+    color:var(--text); margin:0; line-height:1.5;
   }
-  .wrap { max-width:1240px; margin:0 auto; }
-  a { color:var(--blue); }
-  a:focus-visible, input:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+  a { color:var(--accent); }
+  a:focus-visible, input:focus-visible, summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  code, .mono { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; }
 
-  header.repo { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; }
-  .repo-name { font-size:1.05rem; font-weight:700; }
-  .repo-owner { color:var(--muted); font-weight:400; }
-  .pub { font-size:.7rem; color:var(--muted); border:1px solid var(--border); border-radius:999px; padding:.12rem .6rem; }
-  .badge { font-size:.72rem; font-weight:600; color:var(--green); border:1px solid var(--green); border-radius:999px; padding:.18rem .65rem; white-space:nowrap; }
-  .badge.local { color:var(--amber); border-color:var(--amber); }
-
-  .hero { margin:1.4rem 0 1.25rem; }
-  h1 { font-size:clamp(1.9rem, 5vw, 3rem); line-height:1.12; margin:0 0 .55rem; letter-spacing:-.02em; }
-  h1 .accent { color:var(--blue); }
-  .lede { color:var(--muted); font-size:clamp(1rem, 2.4vw, 1.15rem); margin:0 0 1.1rem; max-width:46rem; }
-  .chips { display:flex; gap:.55rem; flex-wrap:wrap; margin-bottom:1.15rem; }
-  .chip { font-size:.82rem; font-weight:600; border:1px solid var(--border); background:var(--panel); border-radius:999px; padding:.32rem .8rem; font-variant-numeric:tabular-nums; }
-  .chip.fail { color:var(--red); border-color:var(--red); }
-  .actions { display:flex; gap:.7rem; flex-wrap:wrap; }
-  .btn {
-    display:inline-flex; align-items:center; min-height:44px; padding:.55rem 1.15rem;
-    border-radius:10px; font-weight:600; font-size:.92rem; text-decoration:none;
-    border:1px solid var(--border); background:var(--panel); color:var(--text);
+  /* Compact top bar, Linear style */
+  .topbar {
+    position:sticky; top:0; z-index:10; backdrop-filter:blur(10px);
+    background:rgba(11,16,32,.86); border-bottom:1px solid var(--border);
   }
-  .btn.primary { background:#1f6feb; border-color:#1f6feb; color:#fff; }
-  .btn:hover { border-color:var(--blue); }
+  .topbar-in { max-width:1240px; margin:0 auto; padding:.6rem 1.25rem; display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; }
+  .mark { width:26px; height:26px; border-radius:7px; background:var(--accent); display:grid; place-items:center; font-weight:800; font-size:.8rem; color:#fff; }
+  .brand { font-weight:700; letter-spacing:-.01em; }
+  .crumb { color:var(--muted); font-size:.88rem; }
+  .crumb b { color:var(--text); font-weight:600; }
+  .spacer-x { flex:1; }
+  .pill { font-size:.72rem; font-weight:600; border:1px solid var(--border); border-radius:999px; padding:.18rem .65rem; color:var(--muted); white-space:nowrap; }
+  .pill.live { color:var(--success); border-color:var(--success); }
+  .pill.locked { color:var(--warning); border-color:var(--warning); }
 
-  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); gap:1rem; margin:1.5rem 0 1.25rem; }
-  .kpi { background:linear-gradient(180deg, var(--panel-2), var(--panel)); border:1px solid var(--border); border-radius:var(--radius); padding:1rem 1.15rem; }
-  .kpi .label { color:var(--muted); font-size:.78rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em; }
+  .wrap { max-width:1240px; margin:0 auto; padding:1.6rem 1.25rem 3rem; }
+
+  /* 1. Project header: CI failure and PR context first */
+  .eyebrow { color:var(--failure); font-size:.78rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; margin:0 0 .5rem; }
+  h1 { font-size:clamp(1.9rem,5vw,2.9rem); line-height:1.12; margin:0 0 .55rem; letter-spacing:-.02em; }
+  h1 .accent { color:var(--accent); }
+  .lede { color:var(--muted); font-size:clamp(1rem,2.4vw,1.12rem); margin:0 0 1.1rem; max-width:47rem; }
+  .context {
+    display:flex; gap:.55rem; flex-wrap:wrap; align-items:center;
+    background:var(--panel); border:1px solid var(--border); border-left:3px solid var(--failure);
+    border-radius:var(--radius); padding:.85rem 1.1rem; font-size:.9rem;
+  }
+  .context .sep { color:var(--border); }
+  .context .k { color:var(--muted); }
+  .chip { font-size:.8rem; font-weight:600; border:1px solid var(--border); background:var(--elevated); border-radius:999px; padding:.28rem .75rem; font-variant-numeric:tabular-nums; }
+  .chip.fail { color:var(--failure); border-color:var(--failure); background:rgba(240,106,115,.1); }
+  .actions { display:flex; gap:.7rem; flex-wrap:wrap; margin-top:1rem; }
+  .btn { display:inline-flex; align-items:center; min-height:44px; padding:.55rem 1.15rem; border-radius:10px; font-weight:600; font-size:.92rem; text-decoration:none; border:1px solid var(--border); background:var(--panel); color:var(--text); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn:hover { border-color:var(--accent); }
+
+  section.block { margin-top:2.1rem; }
+  .block-head { display:flex; align-items:baseline; gap:.8rem; flex-wrap:wrap; margin-bottom:.9rem; }
+  .block-head h2 { font-size:1.15rem; margin:0; letter-spacing:-.01em; }
+  .block-head .step { color:var(--accent); font-size:.75rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+  .block-head p { color:var(--muted); font-size:.88rem; margin:0; }
+
+  /* Run overview KPIs */
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); gap:1rem; }
+  .kpi { background:linear-gradient(180deg, var(--elevated), var(--panel)); border:1px solid var(--border); border-radius:var(--radius); padding:1rem 1.15rem; }
+  .kpi .label { color:var(--muted); font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em; }
   .kpi .value { font-size:1.85rem; font-weight:800; line-height:1.2; font-variant-numeric:tabular-nums; }
   .kpi .value small { font-size:.95rem; font-weight:600; color:var(--muted); }
   .kpi .hint { color:var(--muted); font-size:.82rem; }
 
-  .sub { color:var(--muted); font-size:.86rem; margin:0 0 1rem; overflow-wrap:anywhere; }
-  .toolbar {
-    display:flex; gap:1rem 1.5rem; align-items:center; flex-wrap:wrap;
+  /* 2. Five-agent execution, workflow style */
+  .flow {
     background:var(--panel); border:1px solid var(--border); border-radius:var(--radius);
-    padding:.8rem 1.1rem; margin-bottom:1.25rem; font-size:.87rem;
+    padding:1rem 1.1rem; display:grid; grid-template-columns:auto 1fr; gap:.9rem 1rem; align-items:center;
   }
+  .flow-source { text-align:center; }
+  .flow-source .node { border:1px solid var(--failure); color:var(--failure); background:rgba(240,106,115,.1); border-radius:10px; padding:.55rem .8rem; font-weight:700; font-size:.85rem; }
+  .flow-source .cap { color:var(--muted); font-size:.75rem; margin-top:.35rem; }
+  .flow-jobs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr)); gap:.7rem; }
+  .job { background:var(--elevated); border:1px solid var(--border); border-radius:10px; padding:.65rem .8rem; }
+  .job .name { font-weight:700; font-size:.9rem; display:flex; justify-content:space-between; gap:.4rem; align-items:center; flex-wrap:wrap; }
+  .job .role { color:var(--muted); font-size:.78rem; margin:.15rem 0 .4rem; }
+  .job .meta { color:var(--muted); font-size:.78rem; font-variant-numeric:tabular-nums; }
+  .status { font-size:.68rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--success); border:1px solid var(--success); border-radius:999px; padding:.1rem .5rem; white-space:nowrap; }
+
+  .toolbar { display:flex; gap:1rem 1.5rem; align-items:center; flex-wrap:wrap; background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:.8rem 1.1rem; margin:1rem 0 1.15rem; font-size:.87rem; }
   .toolbar .group { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
-  .toolbar label.tog {
-    display:inline-flex; gap:.45rem; align-items:center; cursor:pointer; user-select:none;
-    border:1px solid var(--border); border-radius:999px; padding:.35rem .85rem; min-height:44px;
-  }
+  .toolbar label.tog { display:inline-flex; gap:.45rem; align-items:center; cursor:pointer; user-select:none; border:1px solid var(--border); border-radius:999px; padding:.35rem .85rem; min-height:44px; }
   .toolbar label.tog.off { opacity:.45; }
-  .toolbar input { accent-color:var(--blue); width:1.05rem; height:1.05rem; }
-  .legend .sev { cursor:default; }
+  .toolbar input { accent-color:var(--accent); width:1.05rem; height:1.05rem; }
 
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr)); gap:1.15rem; }
   .card.hidden { display:none; }
-  .card {
-    background:var(--panel); border:1px solid var(--border); border-top:3px solid var(--blue);
-    border-radius:var(--radius); padding:1.15rem 1.25rem; display:flex; flex-direction:column;
-  }
-  .card .num { color:var(--muted); font-size:.75rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
-  .head { display:flex; justify-content:space-between; align-items:center; gap:.5rem; flex-wrap:wrap; margin:.25rem 0 .35rem; }
-  h2 { font-size:1.2rem; margin:0; letter-spacing:-.01em; }
+  .card { background:var(--panel); border:1px solid var(--border); border-top:3px solid var(--accent); border-radius:var(--radius); padding:1.15rem 1.25rem; display:flex; flex-direction:column; }
+  .card .num { color:var(--muted); font-size:.72rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+  .head { display:flex; justify-content:space-between; align-items:center; gap:.5rem; flex-wrap:wrap; margin:.25rem 0 .2rem; }
+  .head h3 { font-size:1.2rem; margin:0; letter-spacing:-.01em; }
+  .card .role { color:var(--muted); font-size:.86rem; margin:0 0 .6rem; }
   .sev { padding:.16rem .65rem; border-radius:999px; font-weight:700; font-size:.72rem; white-space:nowrap; }
-  .sev.critical, .sev.likely { background:#3d1418; color:var(--red); border:1px solid var(--red); }
-  .sev.major, .sev.possible { background:#3d2e00; color:var(--amber); border:1px solid var(--amber); }
-  .sev.minor, .sev.none { background:#0e3420; color:var(--green); border:1px solid var(--green); }
-  .sev.cosmetic { background:#1b2635; color:var(--blue); border:1px solid var(--blue); }
-  dl { display:grid; grid-template-columns:auto 1fr; gap:.35rem .85rem; margin:.7rem 0 0; font-size:.9rem; }
+  .sev.critical, .sev.likely { background:rgba(240,106,115,.12); color:var(--failure); border:1px solid var(--failure); }
+  .sev.major, .sev.possible { background:rgba(245,184,75,.12); color:var(--warning); border:1px solid var(--warning); }
+  .sev.minor, .sev.none { background:rgba(39,197,139,.12); color:var(--success); border:1px solid var(--success); }
+  .sev.cosmetic { background:rgba(109,124,255,.12); color:var(--accent); border:1px solid var(--accent); }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:.35rem .85rem; margin:.6rem 0 0; font-size:.9rem; }
   dt { color:var(--muted); font-weight:600; }
   dd { margin:0; overflow-wrap:anywhere; }
-  pre.patch {
-    font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.74rem;
-    background:var(--bg); border:1px solid var(--border); border-radius:8px;
-    padding:.65rem; overflow:auto; max-height:190px; margin:.7rem 0 0; color:#79c0ff;
-  }
-  .meters {
-    margin-top:auto; padding-top:.85rem; border-top:1px solid var(--border);
-    display:flex; gap:1.4rem; flex-wrap:wrap; font-size:.8rem; color:var(--muted);
-  }
+
+  /* 3. Diagnosis details, evidence first and expandable */
+  details.evidence { margin-top:.85rem; background:var(--elevated); border:1px solid var(--border); border-radius:10px; }
+  details.evidence summary { cursor:pointer; padding:.6rem .85rem; font-size:.85rem; font-weight:600; min-height:44px; display:flex; align-items:center; }
+  details.evidence .body { padding:0 .85rem .85rem; }
+  pre.patch { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.74rem; background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:.65rem; overflow:auto; max-height:210px; margin:.6rem 0 0; color:#A5B4FF; }
+  .proposal { color:var(--warning); font-size:.78rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; }
+
+  .meters { margin-top:auto; padding-top:.85rem; border-top:1px solid var(--border); display:flex; gap:1.4rem; flex-wrap:wrap; font-size:.8rem; color:var(--muted); }
   .meters b { font-size:1.08rem; display:block; color:var(--text); font-variant-numeric:tabular-nums; }
   .card .spacer { height:.9rem; }
 
-  .totals {
-    margin-top:1.4rem; background:var(--panel); border:1px solid var(--border);
-    border-radius:var(--radius); padding:1.1rem 1.25rem;
-    display:flex; gap:1.2rem 2.6rem; flex-wrap:wrap; font-size:.9rem; color:var(--muted);
-  }
+  /* 4. Performance and cost */
+  .perf { background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:1.1rem 1.25rem; }
+  .perf-row { display:grid; grid-template-columns:minmax(120px,180px) 1fr auto; gap:.6rem 1rem; align-items:center; padding:.45rem 0; font-size:.88rem; }
+  .perf-row + .perf-row { border-top:1px solid var(--border); }
+  .bar { height:10px; background:var(--elevated); border-radius:999px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--accent); border-radius:999px; }
+  .perf-row .nums { color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .perf-row .nums b { color:var(--text); }
+  .totals { margin-top:1rem; display:flex; gap:1.2rem 2.6rem; flex-wrap:wrap; font-size:.9rem; color:var(--muted); border-top:1px solid var(--border); padding-top:1rem; }
   .totals b { font-size:1.35rem; display:block; color:var(--text); font-variant-numeric:tabular-nums; }
-  .note { color:var(--muted); font-size:.8rem; margin-top:1.1rem; }
-  footer { color:var(--muted); font-size:.85rem; margin-top:1.6rem; display:flex; gap:1.2rem; flex-wrap:wrap; }
+  .note { color:var(--muted); font-size:.8rem; margin-top:1rem; }
 
-  @media (max-width:560px) {
-    body { padding:1.25rem .9rem 2.25rem; }
+  /* 5. Metadata last */
+  footer { color:var(--muted); font-size:.85rem; margin-top:2.2rem; border-top:1px solid var(--border); padding-top:1.1rem; display:flex; gap:.6rem 1.4rem; flex-wrap:wrap; }
+  .sub { color:var(--muted); font-size:.86rem; overflow-wrap:anywhere; }
+
+  @media (max-width:640px) {
+    .wrap { padding:1.25rem .9rem 2.25rem; }
+    .flow { grid-template-columns:1fr; }
     dl { grid-template-columns:1fr; gap:.15rem; }
     dt { margin-top:.45rem; }
+    .perf-row { grid-template-columns:1fr auto; }
+    .perf-row .bar { grid-column:1 / -1; order:3; }
     .meters { gap:1rem; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    * { animation:none !important; transition:none !important; }
-  }
+  @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
 </style>
 </head>
 <body>
-<div class="wrap">
-<header class="repo">
-  <span class="repo-name"><span class="repo-owner">cunong05 /</span> ci-autopsy-demo</span>
-  <span class="pub">Public</span>
-  <span class="badge">MODE: NEXUS (live), Nexus Auto</span>
-</header>
-
-<section class="hero">
-  <h1>CI Autopsy: red CI, <span class="accent">five diagnosis cards</span></h1>
-  <p class="lede">Five agents run in parallel on one failing pull request and return severity, root cause, duplicates, reviewer, and blast radius, each with its own latency and cost meter.</p>
-  <div class="chips">
-    <span class="chip">PR #1</span>
-    <span class="chip fail">CI status: failure</span>
-    <span class="chip">5 agents in parallel</span>
-    <span class="chip">Nexus Auto routing</span>
-  </div>
-  <div class="actions">
-    <a class="btn primary" href="https://github.com/cunong05/ci-autopsy-demo">View the repo</a>
-    <a class="btn" href="https://cunong05.github.io/ci-autopsy-demo/">Live demo</a>
-  </div>
-</section>
-
-<section class="kpis" aria-label="Run totals">
-  <div class="kpi">
-    <div class="label">Wall-clock (parallel)</div>
-    <div class="value" id="kpi-wall">5106.09 <small>ms</small></div>
-    <div class="hint">All five agents, start to finish</div>
-  </div>
-  <div class="kpi">
-    <div class="label">Total cost est.</div>
-    <div class="value" id="kpi-cost">$0.001591</div>
-    <div class="hint">Sum of the five agent cards</div>
-  </div>
-  <div class="kpi">
-    <div class="label">Agents</div>
-    <div class="value" id="kpi-agents">5</div>
-    <div class="hint">Triage to BlastRadius</div>
-  </div>
-  <div class="kpi">
-    <div class="label">Slowest agent</div>
-    <div class="value" id="kpi-slowest">3054.87 <small>ms</small></div>
-    <div class="hint">Critical path of the run</div>
-  </div>
-</section>
-
-<p class="sub">Source: <code>triage_all.json</code> from <code>python3 cli/autopsy.py --pr &lt;N&gt; --provider all</code> · <span id="meta">PR #1, CI: failure, wall-clock 5106.09 ms</span></p>
-
-<div class="toolbar">
-  <div class="group" id="filters" aria-label="Show or hide agent cards"></div>
-  <div class="group legend" id="legend">
-    <b style="font-size:.78rem;color:var(--muted);">Severity:</b>
-    <span class="sev critical">CRITICAL</span>
-    <span class="sev major">MAJOR</span>
-    <span class="sev minor">MINOR</span>
-    <span class="sev cosmetic">COSMETIC</span>
-    <span class="sev likely">LIKELY (dup)</span>
-    <span class="sev none">NONE</span>
+<div class="topbar">
+  <div class="topbar-in">
+    <span class="mark" aria-hidden="true">CA</span>
+    <span class="brand">CI Autopsy</span>
+    <span class="crumb">cunong05 / <b>ci-autopsy-demo</b></span>
+    <span class="spacer-x"></span>
+    <span class="pill live">MODE: NEXUS (live), Nexus Auto</span>
+    <span class="pill locked">Locked run, results as recorded</span>
   </div>
 </div>
 
-<main class="grid" id="grid"></main>
-<section class="totals" id="totals" aria-label="Totals"></section>
-<p class="note">Honesty disclaimer: <b>cost_est = rate estimate</b> ($0.15/$1.50 per 1M tokens, ultrafast flash class), <b>not an official invoice</b>. Patches from FailureDoctor are <b>PROPOSALS</b>, never auto-applied.</p>
-<footer>
-  <a href="https://github.com/cunong05/ci-autopsy-demo">github.com/cunong05/ci-autopsy-demo</a>
-  <a href="https://cunong05.github.io/ci-autopsy-demo/">cunong05.github.io/ci-autopsy-demo</a>
-</footer>
+<div class="wrap">
+  <!-- 1. Project header -->
+  <header>
+    <p class="eyebrow">CI failure investigation</p>
+    <h1>Red CI, <span class="accent">five diagnosis cards</span></h1>
+    <p class="lede">Five agents ran in parallel on one failing pull request and returned severity, root cause, duplicates, reviewer, and blast radius, each with its own latency and cost meter.</p>
+    <div class="context" aria-label="Pull request context">
+      <span><span class="k">Repository</span> <b>cunong05/ci-autopsy-demo</b></span><span class="sep">|</span>
+      <span><span class="k">Pull request</span> <b>#1</b> Add express checkout (demo PR)</span><span class="sep">|</span>
+      <span><span class="k">Author</span> <b>cunong05</b></span>
+      <span class="chip fail">CI status: failure</span>
+      <span class="chip">Provider: Nexus Auto</span>
+    </div>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/cunong05/ci-autopsy-demo">View the repo</a>
+      <a class="btn" href="https://cunong05.github.io/ci-autopsy-demo/">Live demo</a>
+    </div>
+  </header>
+
+  <!-- Run overview -->
+  <section class="block" aria-label="Run overview">
+    <div class="block-head"><span class="step">Run overview</span><h2>One parallel run, measured</h2></div>
+    <div class="kpis">
+      <div class="kpi"><div class="label">Wall-clock (parallel)</div><div class="value" id="kpi-wall">5106.09 <small>ms</small></div><div class="hint">All five agents, start to finish</div></div>
+      <div class="kpi"><div class="label">Total cost est.</div><div class="value" id="kpi-cost">$0.001591</div><div class="hint">Sum of the five agent cards, estimate</div></div>
+      <div class="kpi"><div class="label">Agents completed</div><div class="value" id="kpi-agents">5/5</div><div class="hint">Triage to BlastRadius</div></div>
+      <div class="kpi"><div class="label">Critical path</div><div class="value" id="kpi-slowest">3054.87 <small>ms</small></div><div class="hint">Slowest agent in the run</div></div>
+    </div>
+  </section>
+
+  <!-- 2. Five-agent execution -->
+  <section class="block" aria-label="Five-agent execution">
+    <div class="block-head"><span class="step">Execution</span><h2>Five agents, five distinct jobs</h2><p>One failing PR fans out to five parallel jobs.</p></div>
+    <div class="flow" id="flow"></div>
+    <div class="toolbar">
+      <div class="group" id="filters" aria-label="Show or hide agent cards"></div>
+      <div class="group" aria-label="Severity legend">
+        <b style="font-size:.78rem;color:var(--muted);">Severity:</b>
+        <span class="sev critical">CRITICAL</span><span class="sev major">MAJOR</span>
+        <span class="sev minor">MINOR</span><span class="sev cosmetic">COSMETIC</span>
+        <span class="sev likely">LIKELY (dup)</span><span class="sev none">NONE</span>
+      </div>
+    </div>
+    <main class="grid" id="grid"></main>
+  </section>
+
+  <!-- 4. Performance and cost -->
+  <section class="block" aria-label="Performance and cost">
+    <div class="block-head"><span class="step">Performance</span><h2>Latency and cost per agent</h2><p>Measured latency, estimated cost.</p></div>
+    <div class="perf">
+      <div id="perf-rows"></div>
+      <div class="totals" id="totals"></div>
+      <p class="note">Honesty disclaimer: <b>cost_est = rate estimate</b> ($0.15/$1.50 per 1M tokens, ultrafast flash class), <b>not an official invoice</b>. Patches from FailureDoctor are <b>proposals</b>, never auto-applied. This page shows the recorded run only; it does not start a new analysis.</p>
+    </div>
+  </section>
+
+  <!-- 5. Metadata -->
+  <footer>
+    <span class="sub">Source: <code>triage_all.json</code> from <code>python3 cli/autopsy.py --pr &lt;N&gt; --provider all</code> · <span id="meta">PR #1, CI: failure, wall-clock 5106.09 ms</span></span>
+    <a href="https://github.com/cunong05/ci-autopsy-demo">github.com/cunong05/ci-autopsy-demo</a>
+    <a href="https://cunong05.github.io/ci-autopsy-demo/">cunong05.github.io/ci-autopsy-demo</a>
+  </footer>
 </div>
 <script>
+const ROLES = {
+  Triage: 'Severity and files at risk',
+  FailureDoctor: 'Root cause and proposed patch',
+  DuplicateHunter: 'Did we fix this before?',
+  ReviewerRouter: 'Reviewer from CODEOWNERS',
+  BlastRadius: 'Impacted modules and sensitive areas'
+};
 const FALLBACK = {cards:[{agent:"Triage",mode:"NEXUS (live)",severity:"critical",reason:"fallback: triage_all.json not found",latency_ms:0,cost_est:0}]};
 const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 fetch('triage_all.json').then(r => r.ok ? r.json() : FALLBACK).catch(() => FALLBACK).then(d => {
@@ -197,8 +242,17 @@ fetch('triage_all.json').then(r => r.ok ? r.json() : FALLBACK).catch(() => FALLB
     `PR #${d.pr}: ${d.title} (${d.repo}) · CI: ${d.ci_status ?? 'n/a'} · wall-clock ${d.wall_clock_ms ?? '?'} ms`;
   document.getElementById('kpi-wall').innerHTML = `${esc(d.wall_clock_ms ?? 'n/a')} <small>ms</small>`;
   document.getElementById('kpi-cost').textContent = `$${totalCost.toFixed(6)}`;
-  document.getElementById('kpi-agents').textContent = cards.length;
+  document.getElementById('kpi-agents').textContent = `${cards.length}/${cards.length}`;
   document.getElementById('kpi-slowest').innerHTML = `${esc(slowest)} <small>ms</small>`;
+
+  document.getElementById('flow').innerHTML = `
+    <div class="flow-source"><div class="node">PR #${esc(d.pr ?? 1)}<br>CI ${esc(d.ci_status ?? 'failure')}</div><div class="cap">one failing run</div></div>
+    <div class="flow-jobs">${cards.map(c => `
+      <div class="job">
+        <div class="name">${esc(c.agent ?? 'agent')}<span class="status">Completed</span></div>
+        <div class="role">${esc(ROLES[c.agent] ?? '')}</div>
+        <div class="meta">${esc(c.latency_ms ?? 0)} ms · $${(c.cost_est ?? 0).toFixed(6)} est.</div>
+      </div>`).join('')}</div>`;
 
   const grid = document.getElementById('grid');
   const agents = [...new Set(cards.map(c => c.agent || 'agent'))];
@@ -215,29 +269,37 @@ fetch('triage_all.json').then(r => r.ok ? r.json() : FALLBACK).catch(() => FALLB
   });
 
   cards.forEach((c, i) => {
-    const badge = (c.mode || '').includes('NEXUS') ? '' : ' local';
     const key = c.severity ?? c.verdict ?? '';
     const sev = key ? `<span class="sev ${esc(key)}">${esc(String(key).toUpperCase())}</span>` : '';
     const row = (label, value) => value ? `<dt>${esc(label)}</dt><dd>${value}</dd>` : '';
+    const evidence = `
+      ${row('Files', c.files?.length ? esc(c.files.join(', ')) : '')}
+      ${row('Impacted', c.impacted_modules?.length ? esc(c.impacted_modules.join(', ')) : '')}
+      ${row('Sensitive', c.sensitive_areas?.length ? esc(c.sensitive_areas.join(', ')) : '')}
+      ${row('Provider', c.provider ? `${esc(c.provider)}${c.nexus_model ? ' (' + esc(c.nexus_model) + ')' : ''}` : '')}
+      ${row('Mode', c.mode ? esc(c.mode) : '')}
+      ${row('Tokens', c.tokens ? esc(c.tokens.in) + ' in / ' + esc(c.tokens.out) + ' out' : '')}`;
     const el = document.createElement('article');
     el.className = 'card'; el.dataset.agent = c.agent || 'agent';
     el.innerHTML = `
-      <div class="num">Agent ${i + 1} of ${cards.length}</div>
-      <div class="head"><h2>${esc(c.agent ?? 'agent')}</h2>${sev}</div>
-      <span class="badge${badge}" style="align-self:flex-start;">MODE: ${esc(c.mode ?? '?')}</span>
+      <div class="num">Agent ${i + 1} of ${cards.length} · Completed</div>
+      <div class="head"><h3>${esc(c.agent ?? 'agent')}</h3>${sev}</div>
+      <p class="role">${esc(ROLES[c.agent] ?? '')}</p>
       <dl>
         ${row('Reason', c.reason ? esc(c.reason) : '')}
         ${row('Root cause', c.root_cause ? esc(c.root_cause) : '')}
         ${row('Class', c.flaky_or_regression ? esc(c.flaky_or_regression) : '')}
         ${c.duplicates?.length ? row('Duplicates', c.duplicates.map(x => `#${esc(x.number)} ${esc(x.title)} (${esc(x.similarity)})`).join('; ')) : (c.agent === 'DuplicateHunter' ? row('Duplicates', `none found (verdict: ${esc(c.verdict || 'none')})`) : '')}
         ${c.reviewers?.length ? row('Reviewers', `${esc(c.reviewers.join(', '))}, ${esc(c.based_on ?? '')}`) : (c.agent === 'ReviewerRouter' ? row('Reviewers', esc(c.based_on ?? '')) : '')}
-        ${row('Impacted', c.impacted_modules?.length ? esc(c.impacted_modules.join(', ')) : '')}
-        ${row('Sensitive', c.sensitive_areas?.length ? esc(c.sensitive_areas.join(', ')) : '')}
         ${row('Risk', c.risk_note ? esc(c.risk_note) : '')}
-        ${row('Files', c.files?.length ? esc(c.files.join(', ')) : '')}
-        ${row('Provider', c.provider ? `${esc(c.provider)}${c.nexus_model ? ' (' + esc(c.nexus_model) + ')' : ''}` : '')}
       </dl>
-      ${c.suggested_patch ? `<pre class="patch">${esc(c.suggested_patch)}</pre>` : ''}
+      <details class="evidence" ${c.agent === 'FailureDoctor' ? 'open' : ''}>
+        <summary>Evidence and details</summary>
+        <div class="body">
+          <dl>${evidence}</dl>
+          ${c.suggested_patch ? `<p class="proposal">Proposed patch, not applied</p><pre class="patch">${esc(c.suggested_patch)}</pre>` : ''}
+        </div>
+      </details>
       <div class="spacer"></div>
       <div class="meters">
         <div>Latency<b>${esc(c.latency_ms ?? 0)} ms</b></div>
@@ -246,6 +308,13 @@ fetch('triage_all.json').then(r => r.ok ? r.json() : FALLBACK).catch(() => FALLB
       </div>`;
     grid.appendChild(el);
   });
+
+  document.getElementById('perf-rows').innerHTML = cards.map(c => `
+    <div class="perf-row">
+      <span><b>${esc(c.agent ?? 'agent')}</b></span>
+      <span class="bar" aria-hidden="true"><i style="width:${slowest ? Math.max(4, (c.latency_ms || 0) / slowest * 100) : 0}%"></i></span>
+      <span class="nums"><b>${esc(c.latency_ms ?? 0)} ms</b> · $${(c.cost_est ?? 0).toFixed(6)} est.</span>
+    </div>`).join('');
 
   document.getElementById('totals').innerHTML = `
     <div>Wall-clock (parallel)<b>${esc(d.wall_clock_ms ?? 'n/a')} ms</b></div>
